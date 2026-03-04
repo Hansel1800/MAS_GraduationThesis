@@ -1,0 +1,101 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from langserve import add_routes
+from server.core.config import settings
+from server.core.logging_config import system_logger
+from server.routers.bav_research_router import router as agent_router
+from server.routers.bav_job_router import router as bav_assistant_router
+from server.routers.bav_regulation_router import router as regulation_router
+from server.agents.bav_research_agent import create_research_chain
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    docs_url=f"{settings.API_V1_STR}/docs",
+    redoc_url=f"{settings.API_V1_STR}/redoc",
+)
+
+# CORS Configuration
+origins = [
+    "http://localhost",
+    "http://localhost:8501",  # Streamlit
+    "http://localhost:3000",  # React
+    "http://localhost:5173",  # Vite
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+from server.routers.bav_major_advisor_router import router as major_advisor_router
+
+# Include API routers
+app.include_router(agent_router, prefix=settings.API_V1_STR)
+app.include_router(bav_assistant_router, prefix=settings.API_V1_STR)
+app.include_router(regulation_router, prefix=settings.API_V1_STR)
+app.include_router(major_advisor_router, prefix=settings.API_V1_STR)
+
+# =====================================================
+# LANGSERVE PLAYGROUND (tạm thời, sẽ thay bằng ReactJS)
+# Truy cập: http://localhost:8000/research/playground
+# =====================================================
+research_chain = create_research_chain()
+add_routes(
+    app,
+    research_chain,
+    path="/research",
+    playground_type="default",
+)
+
+
+@app.get("/")
+def root():
+    return {
+        "message": "Chào mừng đến với Hệ thống Multi-Agent HVNH",
+        "api_docs": f"{settings.API_V1_STR}/docs",
+        "playground": "/research/playground",
+        "agents": [
+            "nghien_cuu - Nghiên Cứu Khoa Học",
+            "hoc_bong - Hỗ Trợ Học Bổng",
+            "hanh_chinh - Thủ Tục Hành Chính",
+            "nghe_nghiep - Tư Vấn Nghề Nghiệp",
+            "mon_hoc - Tư Vấn Môn Học",
+            "su_kien - Sự Kiện và Hoạt Động",
+        ]
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy", "service": "HVNH Multi-Agent API"}
+
+
+@app.on_event("startup")
+async def startup_event():
+    from server.core.database import engine, Base
+    import server.models.jobs  # noqa — ensure Job model is registered
+    Base.metadata.create_all(bind=engine)  # Auto-create new columns if not exist
+
+    system_logger.info("=== HVNH Multi-Agent System khởi động ===")
+    system_logger.info(f"API docs:          http://localhost:8000{settings.API_V1_STR}/docs")
+    system_logger.info(f"Playground:        http://localhost:8000/research/playground")
+    system_logger.info(f"ChromaDB Admin UI: http://localhost:3001")
+    system_logger.info(f"MinIO Console:     http://localhost:9006")
+
+    # Tự động dọn dẹp JD hết hạn mỗi lần khởi động
+    try:
+        from server.services.job_indexer import purge_expired_jobs
+        result = purge_expired_jobs()
+        system_logger.info(f"[Startup] Purged expired JDs: PG={result.get('deleted_pg',0)}, Chroma={result.get('deleted_chroma',0)}")
+    except Exception as e:
+        system_logger.warning(f"[Startup] Purge failed (non-critical): {e}")
+
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("server.main:app", host="0.0.0.0", port=8000, reload=True)
