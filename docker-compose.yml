@@ -47,7 +47,9 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     container_name: hvnh_backend
     ports:
       - "8000:8000"
