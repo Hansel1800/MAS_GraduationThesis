@@ -1,4 +1,4 @@
-const BASE_URL = "http://14.225.222.234:8000/api";
+const BASE_URL = "http://14.225.222.234:8000/api/v1";
 
 // Map frontend agent keys → correct server SSE streaming endpoints
 // - regulation router: prefix=/agents/regulation → POST /agents/regulation/chat/stream  ✅
