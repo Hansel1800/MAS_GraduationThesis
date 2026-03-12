@@ -1,7 +1,7 @@
 ---
 title: QĐ v/v Cộng điểm khuyến khích cho SV có công trình NCKH đạt giải thưởng các cấp
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-diem-khuyen-khich-cho-sv-co-cong-trinh-nckh-dat-giai-thuong-cac-cap-348.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:36
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-diem-khuyen-khich-cho-sv-co-cong-trinh-nckh-dat-giai-thuong-cac-cap-348.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-diem-khuyen-khich-cho-sv-co-cong-trinh-nckh-dat-giai-thuong-cac-cap-348.html)

@@ -33,11 +33,14 @@ app.add_middleware(
 
 from server.routers.bav_major_advisor_router import router as major_advisor_router
 
+from server.routers.chat_history_router import router as chat_router
+
 # Include API routers
 app.include_router(agent_router, prefix=settings.API_V1_STR)
 app.include_router(bav_assistant_router, prefix=settings.API_V1_STR)
 app.include_router(regulation_router, prefix=settings.API_V1_STR)
 app.include_router(major_advisor_router, prefix=settings.API_V1_STR)
+app.include_router(chat_router, prefix=settings.API_V1_STR)
 
 # =====================================================
 # LANGSERVE PLAYGROUND (tạm thời, sẽ thay bằng ReactJS)
@@ -74,11 +77,18 @@ def health_check():
     return {"status": "healthy", "service": "HVNH Multi-Agent API"}
 
 
+@app.get(f"{settings.API_V1_STR}/suggestions/{{agent_type}}")
+def get_suggestions(agent_type: str):
+    from server.data.suggested_questions import get_suggestions_by_agent
+    return {"suggestions": get_suggestions_by_agent(agent_type)}
+
+
 @app.on_event("startup")
 async def startup_event():
     from server.core.database import engine, Base
-    import server.models.jobs  # noqa — ensure Job model is registered
-    Base.metadata.create_all(bind=engine)  # Auto-create new columns if not exist
+    import server.models.jobs  # noqa
+    import server.models.conversations # noqa — ensure Conversation/Message models are registered
+    Base.metadata.create_all(bind=engine)
 
     system_logger.info("=== HVNH Multi-Agent System khởi động ===")
     system_logger.info(f"API docs:          http://localhost:8000{settings.API_V1_STR}/docs")

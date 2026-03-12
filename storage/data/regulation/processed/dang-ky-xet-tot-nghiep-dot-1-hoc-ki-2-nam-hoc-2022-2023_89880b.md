@@ -1,7 +1,7 @@
 ---
 title: Đăng ký xét tốt nghiệp Đợt 1 học kì 2 năm học 2022-2023
 source: https://hvnh.edu.vn/pdt/vn/thongbao/dang-ky-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-336.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:37
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/dang-ky-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-336.html](https://hvnh.edu.vn/pdt/vn/thongbao/dang-ky-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-336.html)

@@ -31,54 +31,81 @@ curl "http://localhost:8000/api/v1/agents/major/chromadb/peek?collection=hvnh_kn
 
 ---
 
-## 🏗️ Kiến trúc Tổng quan
+## 🏗️ Kiến trúc Tổng quan (v4.0)
 
+Hệ thống được thiết kế theo mô hình **BAV Global Multi-Agent Architecture**, tích hợp sâu các sub-agents để kiểm soát chất lượng đầu ra.
+
+### 1. Sơ đồ Tổng quan (Global Routing)
 ```mermaid
 flowchart TD
-    FE["🖥️ ReactJS Frontend\n(Port: 3000)"]
-    BE["⚡ FastAPI Backend\n(Port: 8000)"]
-    ROUTER["🧭 LLM Router Agent\n(gpt-4o-mini, <1s)"]
-    PG["🗄️ PostgreSQL\n(Port: 5436)"]
-    CHROMA["🔍 ChromaDB\n(Port: 8005)"]
-    N8N["🔀 n8n Automation\n(self-hosted)"]
-    OPENAI["🤖 OpenAI GPT-4o-mini"]
-    TAVILY["🔎 Tavily Search"]
-    HVNH["🏫 hvnh.edu.vn"]
-    TG["📱 Telegram Bot"]
-    ENGINE["⚙️ Embedding Engine\n(chunk → BM25+semantic → RRF)"]
+    subgraph Frontend_Layer ["🖥️ Giao diện Người dùng"]
+        FE["ReactJS App"]
+    end
 
-    FE -->|REST / SSE| BE
-    BE --> ROUTER
-    ROUTER -->|job| JOB["💼 Job Agent"]
-    ROUTER -->|regulation| REG["📋 Regulation Agent"]
-    ROUTER -->|major| MAJ["🎓 Major Advisor Agent"]
-    ROUTER -->|research| RES["🔬 Research Agent"]
-    BE --> ENGINE
-    ENGINE --> CHROMA
-    ENGINE --> PG
-    N8N -->|Schedule 12h| BE
-    BE -->|deep-crawl| HVNH
-    HVNH -->|PDF/DOCX| BE
-    N8N -->|Telegram alert| TG
-    BE --> OPENAI
-    BE --> TAVILY
+    subgraph Orchestration ["🧭 Bộ điều phối & Router"]
+        BE["FastAPI Core"]
+        ROUTER["LLM Router Agent\n(Nghiên cứu | Quy chế | Tuyển dụng | Tư vấn)"]
+    end
+
+    subgraph Multi_Agent_Ecosystem ["🤖 Hệ sinh thái Đa tác nhân (Actor-Critic)"]
+        JOB["💼 Job Multi-Agent\nPlanner + Auditor"]
+        REG["📋 Regulation Multi-Agent\nContext + Compliance"]
+        MAJ["🎓 Major Multi-Agent\nProfiler + Career Guide"]
+        RES["🔬 Research Multi-Agent\nExplorer + Peer Review"]
+    end
+
+    FE <-->|Streaming SSE| BE
+    BE <--> ROUTER
+    ROUTER <--> JOB & REG & MAJ & RES
+```
+
+### 2. Kiến trúc Nội bộ Agent (Internal LangGraph Micro-Architecture)
+Tất cả các Agent chính đều vận hành theo mô hình **Planner-Executor-Critic** khép kín trong LangGraph:
+
+```mermaid
+flowchart LR
+    subgraph Agent_Internal_Graph ["🔄 LangGraph Workflow"]
+        Start([Start]) --> Orch["🧭 Orchestrator\n(Sub-Agent 1)"]
+        Orch --> Tools{🛠️ Tools Selection}
+        
+        Tools -- "Call" --> Exec["⚡ Tool Executor\n(n8n/Firecrawl/RAG)"]
+        Exec --> Critic["⚖️ Critic Auditor\n(Sub-Agent 2)"]
+        
+        Critic -- "❌ REJECT\n(Feedback)" --> Orch
+        Critic -- "✅ APPROVED" --> Synthesizer["✍️ Final Synthesizer"]
+        
+        Synthesizer --> End([End Response])
+    end
+
+    User([👤 User]) --> Start
+    End --> User
 ```
 
 ---
 
-## 🤖 Danh sách Agents
+## 🤖 Chi tiết các Sub-Agents
 
-| Agent | Endpoint | Mô tả |
-|-------|----------|-------|
-| 🧭 **LLM Router** | _(internal)_ | Phân luồng query đến đúng agent < 1s |
-| 💼 **Job Agent** | `/api/v1/agents/job/evaluate/stream` | Phân tích CV, tìm việc, so khớp JD |
-| 📋 **Regulation Agent** | `/api/v1/agents/regulation/chat/stream` | Hỏi đáp quy chế, học bổng, thủ tục |
-| 🎓 **Major Advisor Agent** | `/api/v1/agents/major/chat/stream` | Tư vấn 17 ngành học HVNH, điểm chuẩn |
-| 🔬 **Research Agent** | `/api/v1/agents/research/research/chat/stream` | Hỗ trợ NCKH, tóm tắt paper |
+| Agent chính | Orchestrator (Sub-1) | Executor (Tools) | Critic (Sub-2) | Mục tiêu Sub-agent 2 |
+|-------------|----------------------|------------------|----------------|----------------------|
+| **Quy chế** | Regulation Planner | Hybrid RAG Engine | **Compliance Guard** | Đối soát bối cảnh SV |
+| **Tuyển dụng** | Job Matcher | Search/Scraping | **Link Auditor** | Loại bỏ link rác/list |
+| **Nghiên cứu** | Research Planner | Web/Knowledge | **Peer Reviewer** | Thẩm định độ học thuật |
+| **Tư vấn ngành**| Career Profiler | Major Info Tools | **Career Mentor** | Đảm bảo tính định hướng |
 
 ---
 
-## ⚙️ Embedding Engine (Advanced RAG)
+## 🤖 Danh sách Agents (v4.0)
+
+| Agent | Kiến trúc | Chức năng chính |
+|-------|----------|-----------------|
+| 💼 **Job Agent** | Actor-Critic | Phân tích CV, tìm việc sạch, **loại bỏ link rác** qua Critic. |
+| 📋 **Regulation Agent** | Compliance Guard | Trả lời quy chế, **đối soát bối cảnh sinh viên** để tránh nhầm khóa. |
+| 🎓 **Major Agent** | Career Counselor | Tư vấn ngành học, **Mentor định hướng** lộ trình 5 năm. |
+| 🔬 **Research Agent** | Research Lab | Tìm paper, **Peer Review** độ tin cậy của tài liệu khoa học. |
+
+---
+
+## ⚙️ Embedding Engine (Advanced RAG v4.0)
 
 Tất cả agents đều dùng chung engine tại `server/services/embedding_engine.py`:
 
@@ -91,16 +118,16 @@ Query
         RRF Fusion → top-5 final docs
               │
               ▼
-        format_rag_context() → LLM context
-
-**Cải tiến Mới (v2.0)**: 
-- **Hybrid Search (RRF)**: Kết hợp Vector Search (ChromaDB) và BM25 (Keyword) giúp tìm kiếm quy chế chính xác đến 99%.
-- **Universal Table Extraction**: Tự động nhận diện và chuyển đổi bảng từ **HTML, PDF, và DOCX** sang Markdown Table chuẩn.
-- **Hỗ trợ CV Canva (OCR)**: Tích hợp PaddleOCR giúp đọc được CV dạng ảnh, file scan hoặc PDF không có text layer.
-- **Hybrid Scraping**: Tự động fallback cào dữ liệu trực tiếp từ server nếu n8n Webhook bị lỗi/chặn.
-- **Smart Data Deduplication**: Chống trùng lặp dữ liệu bằng thuật toán Content Hashing (SHA-256).
-- **Trích xuất Nguồn (Reference)**: Luôn lưu kèm link gốc trong dữ liệu đã xử lý để so khớp trực quan.
+        Orchestrator Synthesis ◄─► Critic Validation
+              │
+              ▼
+        format_rag_context() → Final Output
 ```
+
+**Cải tiến Mới (v4.0)**: 
+- **Actor-Critic Loops**: Mọi kết quả tìm kiếm/tư vấn đều phải qua ít nhất 1 vòng phản biện nội bộ.
+- **Self-Correction**: Hệ thống tự động sửa query tìm kiếm nếu kết quả RAG không đạt chuẩn chất lượng.
+- **Chống Hallucination**: Critic node có nhiệm vụ phát hiện và ngăn chặn LLM bịa đặt thông tin không có trong context.
 
 **Overhead**: chỉ +3ms so với semantic thuần — **không làm chậm response**.
 
@@ -506,4 +533,4 @@ GET   /api/v1/agents/major/majors                  Danh sách 17 ngành học HV
 
 ---
 
-*Multi-Agent System v2.0 — Học viện Ngân hàng 2026*
+*Multi-Agent Global Ecosystem v4.0 — Học viện Ngân hàng 2026*

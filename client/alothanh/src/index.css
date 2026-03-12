@@ -85,22 +85,34 @@ body {
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-  table-layout: fixed;
-  /* Bắt buộc bảng chia đều width */
-  word-wrap: break-word;
-  /* tự động bẻ chữ nếu quá dài */
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  table-layout: auto; /* Allow columns to fit content */
+  font-size: 13.5px;
 }
 
 .markdown-body th,
 .markdown-body td {
   border: 1px solid #e2e8f0;
-  /* slato-200 */
-  padding: 0.5rem;
+  padding: 10px 12px;
   text-align: left;
-  overflow-wrap: break-word;
-  /* Tự động xuống dòng */
+  line-height: 1.5;
+}
+
+.markdown-body th {
+  background-color: #f8fafc;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap; /* Keep headers on one line if possible */
+}
+
+/* Specific column adjustments for Recruitment Table */
+.markdown-body td:nth-child(1) { width: 40px; text-align: center; } /* STT */
+.markdown-body td:nth-child(5) { white-space: nowrap; } /* Link chi tiết */
+
+.markdown-body {
+  overflow-x: auto; /* Allow horizontal scroll for wide tables */
+  max-width: 100%;
 }
 
 .markdown-body th {

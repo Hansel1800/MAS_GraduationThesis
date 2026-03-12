@@ -1,7 +1,7 @@
 ---
 title: Quyết định về việc ban hành hướng dẫn quy đổi tín chỉ HVNH
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-ban-hanh-huong-dan-quy-doi-tin-chi-hvnh-355.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:36
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-ban-hanh-huong-dan-quy-doi-tin-chi-hvnh-355.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-ban-hanh-huong-dan-quy-doi-tin-chi-hvnh-355.html)

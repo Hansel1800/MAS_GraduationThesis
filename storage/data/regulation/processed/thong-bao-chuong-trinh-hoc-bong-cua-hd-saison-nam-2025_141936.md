@@ -1,7 +1,7 @@
 ---
 title: Thông báo: Chương trình học bổng của HD SAISON năm 2025
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:33
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html)

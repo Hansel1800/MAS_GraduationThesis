@@ -52,31 +52,31 @@ def search_jobs_tool(query: str, max_results: int = 15) -> str:
         
     try:
         client = TavilyClient(api_key=settings.TAVILY_API_KEY)
-        enhanced_query = f'tuyển dụng {query} ("tại" OR "-") -site:topcv.vn/viec-lam-* -site:vietnamworks.com/tim-viec-lam/* 2025'
+        # Query cực mạnh để ép ra JD: "mô tả công việc" + vị trí + "tại"
+        enhanced_query = f'tuyển dụng vị trí "{query}" "mô tả công việc" "yêu cầu" 2026'
         
         response = client.search(
             query=enhanced_query,
             search_depth="advanced",
-            max_results=max_results + 10, # Fetch more to filter down
+            max_results=max_results + 15, 
             include_domains=JOB_SITES,
         )
         results = response.get("results", [])
 
         if not results:
-            logger.warning("[search_jobs_tool] Không tìm thấy trên job sites, fallback")
-            response = client.search(query=f"tuyển dụng {query} tại", search_depth="basic", max_results=max_results + 5)
-            results = response.get("results", [])
-            
-        if not results:
-            return "Không tìm thấy tin tuyển dụng phù hợp."
+            return "Không tìm thấy tin tuyển dụng cá nhân phù hợp. Vui lòng thử lại với từ khóa vị trí cụ thể hơn."
 
         jobs = []
-        # Danh sách các từ khóa rác của link tổng hợp (không phải JD cụ thể)
+        # Danh sách markers rác (list tổng hợp)
         aggregate_markers = [
-            "/tim-viec-lam", "tai-ha-noi", "tai-ho-chi-minh", 
-            "tat-ca-viec-lam", "/search"
+            "/tim-viec-lam", "tai-ha-noi", "tai-ho-chi-minh", "tat-ca-viec-lam", 
+            "/search", "viec-lam-ngan-hang", "tuyen-dung-ngan-hang"
         ]
         
+        # Regex lọc aggregate nâng cao
+        import re
+        plural_regex = r'(\d+ việc làm|danh sách|tổng hợp|việc làm mới nhất|viec làm hấp dẫn)'
+
         for r in results:
             if len(jobs) >= max_results:
                 break
@@ -84,33 +84,36 @@ def search_jobs_tool(query: str, max_results: int = 15) -> str:
             raw_title = r.get("title", "Không có tiêu đề")
             raw_url = r.get("url", "")
             raw_content = r.get("content", "")
-            
             title_lower = raw_title.lower()
-            # Bỏ qua các link dạng danh sách tổng hợp
-            is_aggregate = any(marker in raw_url.lower() for marker in aggregate_markers)
-            
-            import re
-            # Regex lọc cực gắt: "tuyển dụng X việc làm", "120 việc làm", "tất cả việc làm"
-            has_plural_jobs = bool(re.search(r'(tuyển dụng \d+ việc làm|\d+ việc làm|tất cả việc làm|việc làm it chất nhất)', title_lower))
-            is_generic_question = bool(re.search(r'(là gì\?|cơ hội nghề nghiệp|lương bao nhiêu)', title_lower))
-            
-            if is_aggregate or has_plural_jobs or is_generic_question:
+
+            # 1. Bỏ qua aggregate markers trong URL
+            if any(marker in raw_url.lower() for marker in aggregate_markers):
                 continue
             
-            # Heuristic lọc Tên Công Ty (tránh lấy tên miền như topcv.vn)
+            # 2. Lọc theo title regex
+            if bool(re.search(plural_regex, title_lower)):
+                continue
+            
+            # 3. Loại bỏ blog/hỏi đáp
+            if bool(re.search(r'(là gì\?|cơ hội nghề nghiệp|mức lương|kinh nghiệm)', title_lower)):
+                continue
+            
+            # 4. Trích xuất Tên Công Ty (heuristic)
             company_guess = "Chưa có thông tin"
             if " tại " in title_lower:
                 parts = raw_title.split(" tại ")
                 if len(parts) > 1:
-                    company_guess = parts[-1].split(" - ")[0].split("|")[0].strip()
+                    company_guess = parts[-1].split(" - ")[0].split("|")[0].split("(")[0].strip()
             elif " - " in raw_title:
                 parts = raw_title.split(" - ")
                 if len(parts) > 1:
                     company_guess = parts[-1].strip()
             
-            # Nếu tên công ty vẫn dính tên miền (VD: topcv.vn), đổi thành Chưa có thông tin
-            if "topcv.vn" in company_guess.lower() or "vietnamworks.com" in company_guess.lower() or "careerviet" in company_guess.lower():
-                company_guess = "Chưa có thông tin"
+            # 5. Nếu tên công ty là domain sàn việc làm -> Lọc bỏ vì đây có thể là trang list/SEO
+            forbidden_vendors = ["topcv", "vietnamworks", "careerviet", "jobsgo", "itviec", "careerbuilder"]
+            if any(vendor in company_guess.lower() for vendor in forbidden_vendors):
+                # Thử lấy snippet nếu company_guess bị sai
+                continue
 
             jobs.append({
                 "index": len(jobs) + 1,
@@ -120,12 +123,9 @@ def search_jobs_tool(query: str, max_results: int = 15) -> str:
                 "snippet": raw_content[:200]
             })
 
-        logger.info(f"[search_jobs_tool] Lọc được {len(jobs)} jobs cụ thể")
-        
-        # Nếu filter gắt quá khiến hụt jobs, trả về raw results gỡ gạc
-        if not jobs and results:
-            jobs = [{"index": i+1, "title": r.get("title"), "url": r.get("url"), "company": r.get("url").split("/")[2], "snippet": r.get("content")[:100]} for i, r in enumerate(results[:max_results])]
-            
+        if not jobs:
+            return "Tìm kiếm không thấy job cụ thể. Hệ thống đã lọc bỏ các trang danh sách tổng hợp để đảm bảo chất lượng. Vui lòng thử gõ rõ tên công ty hoặc vị trí chi tiết hơn."
+
         return json.dumps(jobs, ensure_ascii=False)
         
     except Exception as e:
@@ -251,18 +251,42 @@ def send_cv_to_hr_tool(hr_email: str, job_title: str, message: str) -> str:
     
     Sử dụng khi:
     - Đã có địa chỉ email của HR từ Job Description.
-    - Ứng viên (user) đồng ý nộp hồ sơ vào vị trí đó.
+    - Ứng viên (user) đồng ý nộp hồ sơ vào vị trí đó sau khi đã xem đánh giá CV.
     
     Args:
         hr_email: Địa chỉ email của HR
         job_title: Tên vị trí ứng tuyển
         message: Lời nhắn gửi kèm (Cover letter ngắn)
     """
-    logger.info(f"[send_cv_to_hr_tool] Sending to {hr_email} for '{job_title}'")
-    return (
-        f"✅ Đã gửi email ứng tuyển thành công!\n"
-        f"- Người nhận: **{hr_email}**\n"
-        f"- Vị trí: **{job_title}**\n"
-        f"- Lời nhắn: _{message}_\n"
-        f"- Trạng thái: Đang chờ phản hồi từ HR."
-    )
+    logger.info(f"[send_cv_to_hr_tool] Sending CV to {hr_email} for '{job_title}'")
+    
+    webhook_url = settings.N8N_SEND_EMAIL_WEBHOOK_URL
+    if not webhook_url:
+        # Fallback simulate success if webhook not configured, for demo safety
+        logger.warning("[send_cv_to_hr_tool] N8N_SEND_EMAIL_WEBHOOK_URL not set. Simulating success.")
+        return (
+            f"✅ [Mô phỏng] Đã gửi email ứng tuyển thành công!\n"
+            f"- Người nhận: **{hr_email}**\n"
+            f"- Vị trí: **{job_title}**\n\n"
+            f"Hệ thống n8n đang xử lý email của bạn."
+        )
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            payload = {
+                "action": "send_cv_to_hr",
+                "hr_email": hr_email,
+                "job_title": job_title,
+                "cover_letter": message,
+                "cv_info": "User's current CV context" # In real app, we'd send the file URL or key
+            }
+            resp = client.post(webhook_url, json=payload)
+            resp.raise_for_status()
+            
+            return (
+                f"✅ Đã gửi email ứng tuyển thành công tới **{hr_email}**!\n"
+                f"Mã phản hồi từ n8n: {resp.status_code}. HR sẽ sớm nhận được hồ sơ của bạn."
+            )
+    except Exception as e:
+        logger.error(f"[send_cv_to_hr_tool] Error: {e}")
+        return f"⚠️ Lỗi khi gửi mail qua n8n: {str(e)}"

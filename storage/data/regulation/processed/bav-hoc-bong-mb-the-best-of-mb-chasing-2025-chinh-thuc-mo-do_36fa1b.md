@@ -1,7 +1,7 @@
 ---
 title: [BAV] Học bổng mb the best of mb chasing 2025 chính thức mở đơn với giá trị  10 - 30 triệu vnđ/sinh viên cùng format tuyển chọn hoàn toàn mới - MB fast track 2025: Vào nghề siêu tốc
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:33
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html](https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html)

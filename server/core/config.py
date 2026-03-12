@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     
     # n8n Webhook URLs
     N8N_SCRAPE_WEBHOOK_URL: str | None = None
+    N8N_SEND_EMAIL_WEBHOOK_URL: str | None = None
     
     # LangSmith
     LANGCHAIN_TRACING_V2: bool = False

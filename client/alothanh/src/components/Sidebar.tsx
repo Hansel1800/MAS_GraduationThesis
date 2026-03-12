@@ -1,6 +1,6 @@
 import React from "react";
 import Thaydoisangtoi from "./thaydoisangtoi";
-import { ChatSession } from "../pages/App";
+import { ChatSession } from "../types";
 import logohvnh from "../assets/logohvnh.png";
 
 interface SidebarProps {
@@ -69,16 +69,36 @@ const Sidebar: React.FC<SidebarProps> = ({
                 ? "bg-primary/10 text-primary font-semibold"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
-              onClick={() => setSelectedAgent(agent.key)}
+              onClick={() => {
+                if (!isActiveAgent) {
+                  // Select the last session of this agent if it exists
+                  const agentSessions = sessions.filter(s => s.agent === agent.key);
+                  if (agentSessions.length > 0) {
+                    onSelectSession(agentSessions[0].id);
+                  } else {
+                    setSelectedAgent(agent.key);
+                  }
+                }
+              }}
               title={!sidebarOpen ? agent.label : ""}
             >
               <span className={`material-symbols-outlined ${isActiveAgent ? "fill-1" : "group-hover:text-primary"}`}>
                 {agent.icon}
               </span>
               {sidebarOpen && <span className="text-sm truncate flex-1 text-left">{agent.label}</span>}
-              {/* Optional: Add a plus icon to explicitly start a new chat if sidebar is open */}
               {sidebarOpen && isActiveAgent && (
-                <span className="material-symbols-outlined text-[18px] opacity-50 hover:opacity-100" title="Tạo mới">add</span>
+                <span 
+                  className="material-symbols-outlined text-[18px] opacity-50 hover:opacity-100 hover:text-primary transition-all" 
+                  title="Tạo đoạn chat mới"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // We need a way to force a new session even if agent is same
+                    // In App.tsx handleSelectAgent creates a new session.
+                    setSelectedAgent(agent.key); 
+                  }}
+                >
+                  add
+                </span>
               )}
             </button>
 

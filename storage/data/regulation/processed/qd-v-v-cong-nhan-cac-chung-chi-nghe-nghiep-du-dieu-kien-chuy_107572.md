@@ -1,7 +1,7 @@
 ---
 title: QĐ v/v Công nhận các chứng chỉ nghề nghiệp đủ điều kiện chuyển đổi KQHT, chuyển đổi TC đối với CTĐT trình độ ĐH tại HVNH
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-nhan-cac-chung-chi-nghe-nghiep-du-dieu-kien-chuyen-doi-kqht-chuyen-doi-tc-doi-voi-ctdt-trinh-do-dh-tai-hvnh-346.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:36
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-nhan-cac-chung-chi-nghe-nghiep-du-dieu-kien-chuyen-doi-kqht-chuyen-doi-tc-doi-voi-ctdt-trinh-do-dh-tai-hvnh-346.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/qd-vv-cong-nhan-cac-chung-chi-nghe-nghiep-du-dieu-kien-chuyen-doi-kqht-chuyen-doi-tc-doi-voi-ctdt-trinh-do-dh-tai-hvnh-346.html)

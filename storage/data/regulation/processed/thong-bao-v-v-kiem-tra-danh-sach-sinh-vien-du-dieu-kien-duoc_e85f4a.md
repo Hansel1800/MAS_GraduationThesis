@@ -1,7 +1,7 @@
 ---
 title: Thông báo V.v kiểm tra danh sách sinh viên đủ điều kiện được xét học bổng KKHT học kỳ 1 năm học 2025 – 2026
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-danh-sach-sinh-vien-du-dieu-kien-duoc-xet-hoc-bong-kkht-hoc-ky-1-nam-hoc-2025-2026-838.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:33
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-danh-sach-sinh-vien-du-dieu-kien-duoc-xet-hoc-bong-kkht-hoc-ky-1-nam-hoc-2025-2026-838.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-danh-sach-sinh-vien-du-dieu-kien-duoc-xet-hoc-bong-kkht-hoc-ky-1-nam-hoc-2025-2026-838.html)

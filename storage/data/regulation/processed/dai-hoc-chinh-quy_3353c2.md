@@ -1,7 +1,7 @@
 ---
 title: Đại học Chính quy
 source: https://hvnh.edu.vn/pdt/vn/tsdh
-date: 12/03/2026 08:47
+date: 12/03/2026 09:36
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/tsdh](https://hvnh.edu.vn/pdt/vn/tsdh)

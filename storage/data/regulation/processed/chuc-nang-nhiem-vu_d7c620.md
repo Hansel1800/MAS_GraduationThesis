@@ -1,7 +1,7 @@
 ---
 title: Chức năng nhiệm vụ
 source: https://hvnh.edu.vn/ctsv/vn/chucnangnhiemvu/quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-phong-cong-tac-sinh-vien-31.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:33
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/chucnangnhiemvu/quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-phong-cong-tac-sinh-vien-31.html](https://hvnh.edu.vn/ctsv/vn/chucnangnhiemvu/quy-dinh-chuc-nang-nhiem-vu-quyen-han-va-co-cau-to-chuc-cua-phong-cong-tac-sinh-vien-31.html)

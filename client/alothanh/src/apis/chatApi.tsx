@@ -1,9 +1,6 @@
 const BASE_URL = "http://localhost:8000/api/v1";
 
 // Map frontend agent keys → correct server SSE streaming endpoints
-// - regulation router: prefix=/agents/regulation → POST /agents/regulation/chat/stream  ✅
-// - research router:   prefix=/agents/research   → POST /agents/research/research/chat/stream (path includes /research/ prefix)
-// - job router:        prefix=/agents/job        → POST /agents/job/evaluate/stream (uses FormData)
 const AGENT_ENDPOINT_MAP: Record<string, string> = {
   chatbot: `${BASE_URL}/agents/regulation/chat/stream`,
   quydinh: `${BASE_URL}/agents/regulation/chat/stream`,
@@ -74,7 +71,6 @@ export async function streamUserMessage(
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
 
-      // SSE messages are separated by double newlines
       const parts = buffer.split("\n\n");
       buffer = parts.pop() ?? "";
 
@@ -104,5 +100,66 @@ export async function streamUserMessage(
     onDone(sources);
   } catch (err) {
     onError("Không thể kết nối đến máy chủ. Hãy chắc chắn server đang chạy tại localhost:8000.");
+  }
+}
+
+/**
+ * --- CHAT PERSISTENCE API ---
+ */
+
+export async function getConversationList(agentCode?: string) {
+  const url = agentCode ? `${BASE_URL}/chats/?agent_code=${agentCode}` : `${BASE_URL}/chats/`;
+  const res = await fetch(url);
+  return res.ok ? await res.json() : [];
+}
+
+export async function getConversationDetail(id: string) {
+  const res = await fetch(`${BASE_URL}/chats/${id}`);
+  return res.ok ? await res.json() : null;
+}
+
+export async function createConversation(agentCode: string, title: string, id?: string) {
+  const res = await fetch(`${BASE_URL}/chats/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ agent_code: agentCode, title, id })
+  });
+  return res.ok ? await res.json() : null;
+}
+
+export async function updateConversationTitle(id: string, title: string) {
+  const res = await fetch(`${BASE_URL}/chats/${id}?title=${encodeURIComponent(title)}`, {
+    method: "PATCH"
+  });
+  return res.ok ? await res.json() : null;
+}
+
+export async function saveChatMessage(conversationId: string, role: string, content: string, toolCalls?: any[], context?: any[]) {
+  const res = await fetch(`${BASE_URL}/chats/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ 
+      conversation_id: conversationId, 
+      role, 
+      content,
+      tool_calls: toolCalls,
+      retrieved_context: context
+    })
+  });
+  return res.ok ? await res.json() : null;
+}
+
+/**
+ * Fetches suggested questions for a specific agent based on real data.
+ */
+export async function getSuggestedQuestions(agent: string): Promise<string[]> {
+  try {
+    const res = await fetch(`${BASE_URL}/suggestions/${agent}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.suggestions || [];
+  } catch (err) {
+    console.error("Failed to fetch suggestions:", err);
+    return [];
   }
 }

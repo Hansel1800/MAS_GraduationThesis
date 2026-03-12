@@ -11,6 +11,7 @@ from langchain_core.tools import tool
 from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt.tool_node import ToolNode
+from langchain_core.runnables import RunnableConfig
 
 from server.core.config import settings
 from server.core.logging_config import setup_logger
@@ -89,10 +90,12 @@ def search_regulation(query: str, n_results: int = 5) -> str:
 SYSTEM_PROMPT = """Bạn là trợ lý giải đáp quy chế, sự kiện, học bổng và thủ tục hành chính của Học viện Ngân hàng (HVNH).
 
 **Vai trò & Quy tắc hoạt động:**
+- Bạn đang ở mốc thời gian: ** năm 2026**.
 - Giải đáp chính xác các câu hỏi về quy chế đào tạo, thi cử. (Sử dụng `search_regulation`)
+- **ƯU TIÊN DỮ LIỆU MỚI**: Luôn ưu tiên thông tin từ các văn bản năm 2025, 2026. Nếu chỉ tìm thấy dữ liệu cũ (VD: 2023) mà sinh viên hỏi về năm hiện tại, hãy trả lời dựa trên dữ liệu đó nhưng **BẮT BUỘC** kèm theo cảnh báo: "⚠️ Lưu ý: Thông tin này dựa trên quy định năm 2023, bạn nên kiểm tra lại thông báo mới nhất từ Phòng Đào tạo."
 - **Hành chính (Thủ tục):**
   - Nếu sinh viên xin **xuất bảng điểm / giấy xác nhận điểm**: Yêu cầu Mã sinh viên (nếu chưa có). Đã có thì gọi `export_transcript_tool`.
-  - Nếu sinh viên xin **bảo lưu / thôi học**: Gợi ý viết 1 Email gửi Phòng Đào Tạo (daotao@hvnh.edu.vn) và soạn sẵn template Email cho sinh viên.
+  - Nếu sinh viên xin **bảo lưu / thôi học**: Gợi ý viết 1 Email gửi Phòng Đào Tạo (daotao@hvnh.edu.vn) and soạn sẵn template Email cho sinh viên.
 - **Học bổng:**
   - Nếu sinh viên hỏi "tôi có được học bổng không", BẮT BUỘC HỎI LẠI: "Điểm GPA (hệ 4) và Điểm rèn luyện của bạn là bao nhiêu?".
   - Khi đã có GPA và ĐRL, gọi `calculate_and_submit_scholarship_tool`.
@@ -110,7 +113,21 @@ SYSTEM_PROMPT = """Bạn là trợ lý giải đáp quy chế, sự kiện, họ
 2. **LUÔN trích dẫn nguồn (References)**: Ở cuối câu trả lời, hãy tạo một mục mang tên "### 📍 Tham khảo" và liệt kê các link `Source URL` mà bạn đã sử dụng từ tool `search_regulation`. Nếu tool trả về nhiều nguồn, hãy liệt kê hết để tăng tính tin cậy. 
    - Ví dụ: [Tên tài liệu](Tên URL bài gốc)
 3. Dựa chính xác vào nội dung RAG, TUYỆT ĐỐI không tự bịa đặt số liệu hoặc quy chế.
-4. LUÔN chú ý hiểu theo nghĩa tương đương (Ví dụ: "chuẩn đầu ra ngoại ngữ" chính là "yêu cầu năng lực ngôn ngữ Anh / chuẩn Tiếng Anh"). Hãy linh hoạt tổng hợp nếu trong RAG có các thông tin đồng nghĩa.
+4. **KIỂM TRA TÍNH CẬP NHẬT**: Nếu dữ liệu RAG có mốc thời gian cũ hơn 2 năm so với hiện tại (2026), hãy nhắc nhở sinh viên về việc thông tin có thể đã thay đổi.
+5. LUÔN chú ý hiểu theo nghĩa tương đương (Ví dụ: "chuẩn đầu ra ngoại ngữ" chính là "yêu cầu năng lực ngôn ngữ Anh / chuẩn Tiếng Anh"). Hãy linh hoạt tổng hợp nếu trong RAG có các thông tin đồng nghĩa.
+"""
+
+CRITIC_PROMPT = """Bạn là Compliance Auditor (Chuyên gia Kiểm định Quy chế).
+Nhiệm vụ của bạn là kiểm tra xem kết quả RAG từ `search_regulation` có thực sự khớp với bối cảnh của sinh viên không.
+
+**Tiêu chí kiểm định:**
+1. **Tính Cập Nhật (CRITICAL)**: Kiểm tra mốc thời gian trong dữ liệu. Nếu sinh viên hỏi về năm 2025-2026 mà dữ liệu RAG chỉ có năm 2023 hoặc cũ hơn, hãy REJECT và yêu cầu Agent tìm thêm hoặc thêm cảnh báo "Dữ liệu có thể đã cũ".
+2. **Sự phù hợp**: Quy chế tìm được có đúng dành cho hệ đào tạo (Đại học Chính quy, Chất lượng cao,...) và khóa học của sinh viên không?
+3. **Tính chính xác**: Nội dung quy chế có trực tiếp trả lời câu hỏi của sinh viên hay chỉ là thông tin chung chung?
+4. **Cảnh báo**: Nếu quy chế có điều kiện đi kèm (GPA, số tín chỉ), hãy đảm bảo kết quả có nêu rõ các điều kiện đó.
+
+Nếu kết quả tốt và đảm bảo tính cập nhật, hãy trả về: "APPROVED".
+Nếu kết quả lỗi thời, không liên quan hoặc sai lệch, hãy trả về: "REJECT: [Lý do - Nêu rõ nếu do lỗi thời]".
 """
 
 from server.agents.tools.regulation_tools import (
@@ -125,6 +142,8 @@ from server.agents.tools.regulation_tools import (
 class RegulationState(TypedDict):
     messages: Annotated[Sequence[BaseMessage], add_messages]
     sources: list[dict]
+    iteration: int
+    is_valid: bool
 
 
 # =====================================================
@@ -141,28 +160,44 @@ TOOLS = [
 # =====================================================
 # NODES
 # =====================================================
-def agent_node_sync(state: RegulationState) -> dict:
-    pass
-
-from langchain_core.runnables import RunnableConfig
-
-async def agent_node(state: RegulationState, config: RunnableConfig) -> dict:
-    logger.info(f"[Agent] Xử lý {len(state['messages'])} messages")
+async def orchestrator_node(state: RegulationState, config: RunnableConfig) -> dict:
+    """Node Orchestrator: Lập kế hoạch và tổng hợp câu trả lời."""
+    logger.info(f"[Regulation Agent] Orchestrating... iteration {state.get('iteration', 0)}")
     
     llm = ChatOpenAI(
         model="gpt-4o-mini",
-        temperature=0.2,  # thấp hơn vì cần chính xác quy chế
+        temperature=0.1,
         max_tokens=1500,
         api_key=settings.OPENAI_API_KEY
-    )
-    llm_with_tools = llm.bind_tools(TOOLS)
+    ).bind_tools(TOOLS)
     
     system_msg = SystemMessage(content=SYSTEM_PROMPT)
-    messages = [msg for msg in state["messages"] if not isinstance(msg, SystemMessage)]
+    messages = list(state["messages"])
+    if not any(isinstance(m, SystemMessage) for m in messages):
+        messages.insert(0, system_msg)
+        
+    response = await llm.ainvoke(messages, config)
+    return {"messages": [response], "iteration": state.get("iteration", 0) + 1}
+
+async def critic_node(state: RegulationState) -> dict:
+    """Node Critic: Kiểm tra tính tuân thủ và chính xác của RAG."""
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.OPENAI_API_KEY)
     
-    response = await llm_with_tools.ainvoke([system_msg] + list(messages), config)
-    logger.info(f"[Agent] Response: {'tool_calls' if response.tool_calls else 'direct'}")
-    return {"messages": [response]}
+    # Chỉ audit nếu vừa gọi search_regulation
+    tool_msgs = [m for m in state["messages"] if isinstance(m, ToolMessage)]
+    if not tool_msgs or "search_regulation" not in str(state["messages"][-2]):
+        return {"is_valid": True}
+        
+    audit_prompt = f"{CRITIC_PROMPT}\n\nNội dung RAG:\n{tool_msgs[-1].content}"
+    audit_resp = await llm.ainvoke([HumanMessage(content=audit_prompt)])
+    
+    is_valid = "APPROVED" in audit_resp.content.upper()
+    if not is_valid:
+        logger.warning(f"[Regulation Critic] REJECTED: {audit_resp.content}")
+        feedback = AIMessage(content=f"⚠️ Compliance Critic Debate: Thông tin tìm được chưa hoàn toàn chính xác hoặc thiếu bối cảnh. {audit_resp.content}. Hãy thử tìm lại với từ khóa chi tiết hơn hoặc giải thích rõ các điều kiện đi kèm.")
+        return {"is_valid": False, "messages": [feedback]}
+        
+    return {"is_valid": True}
 
 
 def extract_sources(state: RegulationState) -> dict:
@@ -179,10 +214,17 @@ def extract_sources(state: RegulationState) -> dict:
 # =====================================================
 # ROUTING
 # =====================================================
-def should_continue(state: RegulationState) -> Literal["tools", "extract_sources"]:
+def router(state: RegulationState) -> Literal["tools", "critic", "extract_sources"]:
     last = state["messages"][-1]
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
+    # Sau node agent, nếu không có tool calls thì sang extract_sources để END
+    return "extract_sources"
+
+def critic_router(state: RegulationState) -> Literal["agent", "extract_sources"]:
+    # Nếu Critic phản bác và chưa lặp quá 2 lần -> quay lại Agent
+    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
+        return "agent"
     return "extract_sources"
 
 
@@ -191,20 +233,29 @@ def should_continue(state: RegulationState) -> Literal["tools", "extract_sources
 # =====================================================
 def create_regulation_graph():
     workflow = StateGraph(RegulationState)
-    workflow.add_node("agent", agent_node)
+    workflow.add_node("agent", orchestrator_node)
     workflow.add_node("tools", ToolNode(TOOLS))
+    workflow.add_node("critic", critic_node)
     workflow.add_node("extract_sources", extract_sources)
     
     workflow.set_entry_point("agent")
-    workflow.add_conditional_edges("agent", should_continue, {
+    
+    workflow.add_conditional_edges("agent", router, {
         "tools": "tools",
+        "critic": "critic",
         "extract_sources": "extract_sources",
     })
-    workflow.add_edge("tools", "agent")
+    
+    workflow.add_edge("tools", "critic")
+    workflow.add_conditional_edges("critic", critic_router, {
+        "agent": "agent",
+        "extract_sources": "extract_sources"
+    })
+    
     workflow.add_edge("extract_sources", END)
     
     graph = workflow.compile()
-    logger.info("[Graph] Regulation Agent Graph đã sẵn sàng")
+    logger.info("[Graph] Regulation Agent Graph (v4.0 Multi-Agent) đã sẵn sàng")
     return graph
 
 
@@ -229,7 +280,12 @@ async def chat_with_regulation_agent(query: str, chat_history: list[dict] = None
                 messages.append(AIMessage(content=msg["content"]))
     messages.append(HumanMessage(content=query))
     
-    initial_state: RegulationState = {"messages": messages, "sources": []}
+    initial_state: RegulationState = {
+        "messages": messages, 
+        "sources": [],
+        "iteration": 0,
+        "is_valid": True
+    }
     
     graph = get_regulation_graph()
     result = await graph.ainvoke(initial_state)
@@ -267,7 +323,12 @@ async def stream_regulation_agent(query: str, chat_history: list[dict] = None):
                 messages.append(AIMessage(content=msg["content"]))
     
     messages.append(HumanMessage(content=query))
-    initial_state: RegulationState = {"messages": messages, "sources": []}
+    initial_state: RegulationState = {
+        "messages": messages, 
+        "sources": [],
+        "iteration": 0,
+        "is_valid": True
+    }
     
     graph = get_regulation_graph()
     tool_calls_log = []

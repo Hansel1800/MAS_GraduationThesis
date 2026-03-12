@@ -14,6 +14,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, System
 from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt.tool_node import ToolNode
+from langchain_core.runnables import RunnableConfig
 
 from server.core.config import settings
 from server.core.logging_config import setup_logger
@@ -192,6 +193,18 @@ Tư vấn chi tiết, khách quan và nhiệt tình về:
 3. Nếu không tìm thấy thông tin cụ thể, hãy thành thật trả lời và gợi ý sinh viên liên hệ Phòng Đào tạo.
 """
 
+CAREER_CRITIC_PROMPT = """Bạn là Career Auditor (Chuyên gia Thẩm định Nghề nghiệp).
+Nhiệm vụ của bạn là kiểm tra xem tư vấn ngành học có thực sự giải quyết được vấn đề của người dùng không.
+
+**Tiêu chí kiểm định:**
+1. **Tính cụ thể**: Tư vấn có đưa ra được thông tin về Điểm chuẩn, Tổ hợp, hoặc Lộ trình cụ thể không?
+2. **Sự phù hợp**: Ngành học được gợi ý có thực sự khớp với bối cảnh/mong muốn (nếu có) của người dùng không?
+3. **Tính thực tế**: Có thông tin về cơ hội việc làm thực tế liên quan đến ngành đó không?
+
+Nếu kết quả tốt, hãy trả về: "APPROVED".
+Nếu kết quả sơ sài, hãy trả về: "REJECT: [Lý do]".
+"""
+
 
 # ─────────────────────────────────────────────────────────────
 # STATE & GRAPH
@@ -199,11 +212,16 @@ Tư vấn chi tiết, khách quan và nhiệt tình về:
 class MajorAdvisorState(TypedDict):
     messages: Annotated[Sequence[BaseMessage], add_messages]
     major_code: str     # major code từ router, có thể rỗng
+    iteration: int
+    is_valid: bool
 
 
 from langchain_core.runnables import RunnableConfig
 
-async def create_major_agent_node(state: MajorAdvisorState, config: RunnableConfig) -> dict:
+async def orchestrator_node(state: MajorAdvisorState, config: RunnableConfig) -> dict:
+    """Node Orchestrator: Lập kế hoạch và tổng hợp tư vấn."""
+    logger.info(f"[Major Advisor] Orchestrating... iteration {state.get('iteration', 0)}")
+    
     llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.3,
@@ -221,26 +239,70 @@ async def create_major_agent_node(state: MajorAdvisorState, config: RunnableConf
             major_context = f"Sinh viên thuộc ngành: {m.get('name')} ({major_code})"
     
     sys_msg = SystemMessage(content=MAJOR_SYSTEM_PROMPT.format(major_context=major_context))
-    messages = [m for m in state["messages"] if not isinstance(m, SystemMessage)]
+    messages = list(state["messages"])
+    if not any(isinstance(m, SystemMessage) for m in messages):
+        messages.insert(0, sys_msg)
+        
+    response = await llm.ainvoke(messages, config)
+    return {"messages": [response], "iteration": state.get("iteration", 0) + 1}
+
+async def critic_node(state: MajorAdvisorState) -> dict:
+    """Node Critic: Kiểm duyệt chất lượng tư vấn hướng nghiệp."""
+    last_msg = state["messages"][-1]
+    # Chỉ audit nếu vừa gọi các tool lấy thông tin ngành
+    if not any(t in str(last_msg) for t in ["search_major_info_tool", "compare_majors_tool", "get_career_paths_tool"]):
+        return {"is_valid": True}
+
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.OPENAI_API_KEY)
     
-    response = await llm.ainvoke([sys_msg] + list(messages), config)
-    return {"messages": [response]}
+    tool_msgs = [m for m in state["messages"] if isinstance(m, ToolMessage)]
+    if not tool_msgs:
+        return {"is_valid": True}
+        
+    audit_prompt = f"{CAREER_CRITIC_PROMPT}\n\nDữ liệu tìm được:\n{tool_msgs[-1].content}"
+    audit_resp = await llm.ainvoke([HumanMessage(content=audit_prompt)])
+    
+    is_valid = "APPROVED" in audit_resp.content.upper()
+    if not is_valid:
+        logger.warning(f"[Major Critic] REJECTED: {audit_resp.content}")
+        feedback = AIMessage(content=f"⚠️ Career Auditor Debate: Thông tin tư vấn chưa đủ chuyên sâu hoặc thiếu dữ liệu cụ thể. {audit_resp.content}. Hãy cố gắng cung cấp thông tin chi tiết hơn về điểm chuẩn, tổ hợp hoặc lộ trình nghề nghiệp.")
+        return {"is_valid": False, "messages": [feedback]}
+        
+    return {"is_valid": True}
 
 
-def should_continue_major(state: MajorAdvisorState) -> Literal["tools", "end"]:
+def router_major(state: MajorAdvisorState) -> Literal["tools", "critic", "end"]:
     last = state["messages"][-1]
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
     return "end"
 
+def critic_router_major(state: MajorAdvisorState) -> Literal["agent", "end"]:
+    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
+        return "agent"
+    return "end"
+
 
 def create_major_advisor_graph():
     wf = StateGraph(MajorAdvisorState)
-    wf.add_node("agent", create_major_agent_node)
+    wf.add_node("agent", orchestrator_node)
     wf.add_node("tools", ToolNode(MAJOR_TOOLS))
+    wf.add_node("critic", critic_node)
+    
     wf.set_entry_point("agent")
-    wf.add_conditional_edges("agent", should_continue_major, {"tools": "tools", "end": END})
-    wf.add_edge("tools", "agent")
+    
+    wf.add_conditional_edges("agent", router_major, {
+        "tools": "tools",
+        "critic": "critic",
+        "end": END
+    })
+    
+    wf.add_edge("tools", "critic")
+    wf.add_conditional_edges("critic", critic_router_major, {
+        "agent": "agent",
+        "end": END
+    })
+    
     return wf.compile()
 
 
@@ -270,7 +332,12 @@ async def stream_major_advisor(query: str, major_code: str = None, chat_history:
                 messages.append(AIMessage(content=msg["content"]))
     messages.append(HumanMessage(content=query))
     
-    initial_state = {"messages": messages, "major_code": major_code or ""}
+    initial_state = {
+        "messages": messages, 
+        "major_code": major_code or "",
+        "iteration": 0,
+        "is_valid": True
+    }
     graph = get_major_advisor_graph()
     
     tool_calls_log = []

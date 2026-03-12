@@ -1,7 +1,7 @@
 ---
 title: Thông báo: Về việc kiểm tra Danh sách sinh viên hệ Chuẩn và Chất lượng cao được nhận học bổng KKHT Học kỳ 2 năm học 2024 – 2025 (Dự kiến)
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-kiem-tra-danh-sach-sinh-vien-he-chuan-va-chat-luong-cao-duoc-nhan-hoc-bong-kkht-hoc-ky-2-nam-hoc-2024-2025-du-kien-764.html
-date: 12/03/2026 08:47
+date: 12/03/2026 09:33
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-kiem-tra-danh-sach-sinh-vien-he-chuan-va-chat-luong-cao-duoc-nhan-hoc-bong-kkht-hoc-ky-2-nam-hoc-2024-2025-du-kien-764.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-kiem-tra-danh-sach-sinh-vien-he-chuan-va-chat-luong-cao-duoc-nhan-hoc-bong-kkht-hoc-ky-2-nam-hoc-2024-2025-du-kien-764.html)

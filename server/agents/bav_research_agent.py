@@ -11,7 +11,7 @@ from langchain_core.messages import (
     BaseMessage, HumanMessage, AIMessage, SystemMessage, ToolMessage
 )
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.runnables import RunnablePassthrough, RunnableLambda
+from langchain_core.runnables import RunnablePassthrough, RunnableLambda, RunnableConfig
 from langgraph.graph import StateGraph, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt.tool_node import ToolNode
@@ -66,6 +66,16 @@ SYSTEM_PROMPT = """Bạn là trợ lý nghiên cứu khoa học chuyên nghiệp
 5. Ưu tiên tài liệu liên quan đến Tài chính Ngân hàng (lĩnh vực chính của HVNH).
 """
 
+CRITIQUE_PROMPT = """Bạn là Peer Reviewer (Người thẩm định nghiên cứu).
+Nhiệm vụ của bạn là kiểm tra kết quả từ các công cụ tìm kiếm (`search_knowledge_base`, `search_web`) để đảm bảo:
+1. **Độ tin cậy**: Tài liệu có nguồn gốc rõ ràng (URL, Tác giả, Tạp chí).
+2. **Tính học thuật**: Tránh các bài viết blog cá nhân hoặc thông tin không kiểm chứng.
+3. **Sự liên quan**: Tài liệu có trực tiếp đóng góp vào câu hỏi nghiên cứu của sinh viên không?
+
+Nếu kết quả đạt chuẩn, hãy trả về: "APPROVED".
+Nếu kết quả sơ sài hoặc rác, hãy trả về: "REJECT: [Lý do]".
+"""
+
 
 # =====================================================
 # STATE DEFINITION cho LangGraph
@@ -74,6 +84,8 @@ class AgentState(TypedDict):
     """State cho Research Agent graph."""
     messages: Annotated[Sequence[BaseMessage], add_messages]
     sources: list[dict]  # Nguồn tài liệu đã tham khảo
+    iteration: int
+    is_valid: bool
 
 
 # =====================================================
@@ -97,37 +109,49 @@ def create_agent_node_sync(state: AgentState) -> dict:
 
 from langchain_core.runnables import RunnableConfig
 
-async def create_agent_node(state: AgentState, config: RunnableConfig) -> dict:
-    """Node chính: LLM quyết định dùng tool hay trả lời trực tiếp (bất đồng bộ)."""
-    logger.info(f"[Agent] Xử lý {len(state['messages'])} messages")
+async def orchestrator_node(state: AgentState, config: RunnableConfig) -> dict:
+    """Node Planner: Lập kế hoạch tìm kiếm và tổng hợp kết quả."""
+    logger.info(f"[Research Agent] Planning iteration {state.get('iteration', 0)}")
     
     llm = ChatOpenAI(
         model="gpt-4o-mini",
-        temperature=0.7,
+        temperature=0.3,
         max_tokens=2000,
         streaming=True,
         api_key=settings.OPENAI_API_KEY
-    )
+    ).bind_tools(TOOLS)
     
-    # Bind tools vào LLM
-    llm_with_tools = llm.bind_tools(TOOLS)
-    
-    # Thêm system prompt
     system_msg = SystemMessage(content=SYSTEM_PROMPT)
+    messages = list(state["messages"])
+    if not any(isinstance(m, SystemMessage) for m in messages):
+        messages.insert(0, system_msg)
+        
+    response = await llm.ainvoke(messages, config)
+    return {"messages": [response], "iteration": state.get("iteration", 0) + 1}
+
+async def reviewer_node(state: AgentState) -> dict:
+    """Node Critic: Kiểm duyệt chất lượng học thuật."""
+    last_msg = state["messages"][-1]
+    # Chỉ audit nếu vừa gọi các tool tìm kiếm
+    if not any(t in str(last_msg) for t in ["search_knowledge_base", "search_web"]):
+        return {"is_valid": True}
+
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.OPENAI_API_KEY)
     
-    # Lấy messages, bỏ system message cũ nếu có
-    messages = [msg for msg in state["messages"] if not isinstance(msg, SystemMessage)]
-    all_messages = [system_msg] + list(messages)
+    tool_msgs = [m for m in state["messages"] if isinstance(m, ToolMessage)]
+    if not tool_msgs:
+        return {"is_valid": True}
+        
+    audit_prompt = f"{CRITIQUE_PROMPT}\n\nDữ liệu tìm được:\n{tool_msgs[-1].content}"
+    audit_resp = await llm.ainvoke([HumanMessage(content=audit_prompt)])
     
-    # BẮT BUỘC dùng ainvoke để astream_events bắt được stream kèm config
-    response = await llm_with_tools.ainvoke(all_messages, config)
-    
-    logger.info(
-        f"[Agent] Response type: {'tool_calls' if response.tool_calls else 'direct'}, "
-        f"length: {len(response.content)}"
-    )
-    
-    return {"messages": [response]}
+    is_valid = "APPROVED" in audit_resp.content.upper()
+    if not is_valid:
+        logger.warning(f"[Research Reviewer] REJECTED: {audit_resp.content}")
+        feedback = AIMessage(content=f"⚠️ Peer Reviewer Debate: Kết quả tìm kiếm chưa đủ độ tin cậy hoặc thiếu tính học thuật. {audit_resp.content}. Hãy thử dùng tool khác hoặc mở rộng phạm vi tìm kiếm.")
+        return {"is_valid": False, "messages": [feedback]}
+        
+    return {"is_valid": True}
 
 
 def extract_sources(state: AgentState) -> dict:
@@ -167,17 +191,15 @@ def extract_sources(state: AgentState) -> dict:
 # =====================================================
 # ROUTING LOGIC
 # =====================================================
-def should_continue(state: AgentState) -> Literal["tools", "extract_sources"]:
-    """Quyết định tiếp tục gọi tools hay kết thúc."""
-    last_message = state["messages"][-1]
-    
-    # Nếu LLM muốn gọi tool → chuyển sang ToolNode
-    if hasattr(last_message, "tool_calls") and last_message.tool_calls:
-        logger.info(f"[Router] → tools ({len(last_message.tool_calls)} calls)")
+def router(state: AgentState) -> Literal["tools", "reviewer", "extract_sources"]:
+    last = state["messages"][-1]
+    if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
-    
-    # Không cần tool → trích xuất sources và kết thúc
-    logger.info("[Router] → extract_sources → END")
+    return "extract_sources"
+
+def reviewer_router(state: AgentState) -> Literal["agent", "extract_sources"]:
+    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
+        return "agent"
     return "extract_sources"
 
 
@@ -186,41 +208,33 @@ def should_continue(state: AgentState) -> Literal["tools", "extract_sources"]:
 # =====================================================
 def create_research_agent_graph():
     """
-    Tạo LangGraph workflow cho Research Agent.
-    
-    Flow:
-        START → agent → (tool_calls?) → tools → agent → ... → extract_sources → END
-                  ↑                         │
-                  └─────────────────────────┘
+    Tạo LangGraph workflow cho Research Agent (v4.0 Multi-Agent).
     """
     workflow = StateGraph(AgentState)
     
-    # Định nghĩa nodes
-    workflow.add_node("agent", create_agent_node)
+    workflow.add_node("agent", orchestrator_node)
     workflow.add_node("tools", ToolNode(TOOLS))
+    workflow.add_node("reviewer", reviewer_node)
     workflow.add_node("extract_sources", extract_sources)
     
-    # Entry point
     workflow.set_entry_point("agent")
     
-    # Conditional edge: agent → tools hoặc extract_sources
-    workflow.add_conditional_edges(
-        "agent",
-        should_continue,
-        {
-            "tools": "tools",
-            "extract_sources": "extract_sources",
-        }
-    )
+    workflow.add_conditional_edges("agent", router, {
+        "tools": "tools",
+        "reviewer": "reviewer",
+        "extract_sources": "extract_sources",
+    })
     
-    # tools → agent (quay lại để LLM xử lý kết quả tool)
-    workflow.add_edge("tools", "agent")
+    workflow.add_edge("tools", "reviewer")
+    workflow.add_conditional_edges("reviewer", reviewer_router, {
+        "agent": "agent",
+        "extract_sources": "extract_sources"
+    })
     
-    # extract_sources → END
     workflow.add_edge("extract_sources", END)
     
     graph = workflow.compile()
-    logger.info("[Graph] Research Agent Graph đã sẵn sàng (agent ↔ tools → extract_sources → END)")
+    logger.info("[Graph] Research Agent Graph (v4.0 Multi-Agent) đã sẵn sàng")
     
     return graph
 
@@ -306,6 +320,8 @@ async def chat_with_research_agent(
     initial_state: AgentState = {
         "messages": messages,
         "sources": [],
+        "iteration": 0,
+        "is_valid": True
     }
     
     # Chạy graph
@@ -376,6 +392,8 @@ async def stream_research_agent(
     initial_state: AgentState = {
         "messages": messages,
         "sources": [],
+        "iteration": 0,
+        "is_valid": True
     }
     
     graph = get_research_graph()

@@ -42,6 +42,8 @@ def detect_format(filename: str, content_type: str = "") -> str:
         return "ppt"
     if ext in ("html", "htm") or "html" in ct:
         return "html"
+    if ext in ("jpg", "jpeg", "png", "bmp") or "image" in ct:
+        return "image"
     return "txt"
 
 
@@ -70,6 +72,7 @@ def extract_text_from_bytes(file_bytes: bytes, filename: str, content_type: str 
         "html": _extract_html,
         "htm":  _extract_html,
         "txt":  _extract_txt,
+        "image": _extract_image,
     }
     fn = extractors.get(fmt, _extract_txt)
     try:
@@ -204,10 +207,24 @@ def _extract_pdf(data: bytes) -> tuple[str, int]:
         full_text = "\n\n".join(pages_text)
         
     except Exception as e:
-        logger.error(f"PDF extraction failed: {e}")
+        logger.error(f"pdfplumber extraction failed: {e}")
         full_text = ""
 
-    # ── Check cần OCR không (nếu trích xuất ra rác hoặc rỗng) ────────────────
+    # ── Layer 2: pypdf fallback if pdfplumber returns nothing ──────────────
+    if not full_text.strip():
+        try:
+            from pypdf import PdfReader
+            logger.info("[file_parser] pdfplumber empty → Trying pypdf fallback")
+            reader = PdfReader(io.BytesIO(data))
+            pypdf_text = []
+            for page in reader.pages:
+                t = page.extract_text()
+                if t: pypdf_text.append(t)
+            full_text = "\n\n".join(pypdf_text)
+        except Exception as ex:
+            logger.error(f"pypdf fallback failed: {ex}")
+
+    # ── Layer 3: Check cần OCR không (nếu trích xuất ra rác hoặc rỗng) ────────────────
     if _is_garbled(full_text):
         logger.info(f"[file_parser] PDF text garbled or empty ({len(full_text)} chars) → PaddleOCR")
         return _ocr_pdf_paddleocr(data)
@@ -288,6 +305,46 @@ def _extract_html(data: bytes) -> tuple[str, int]:
     except Exception as e:
         logger.error(f"HTML extraction failed: {e}")
         return data.decode("utf-8", errors="ignore"), 1
+
+
+def _extract_image(data: bytes) -> tuple[str, int]:
+    """
+    Trích xuất text từ ảnh bằng PaddleOCR.
+    """
+    import numpy as np
+    import cv2
+    
+    logger.info("[file_parser] Image file detected → PaddleOCR (lang=vi)")
+    
+    try:
+        from paddleocr import PaddleOCR
+        import paddle
+        has_gpu = paddle.is_compiled_with_cuda()
+    except ImportError:
+        logger.warning("[file_parser] PaddleOCR not installed")
+        return "", 0
+
+    ocr_engine = PaddleOCR(
+        use_angle_cls=True,
+        lang='vi',
+        use_gpu=has_gpu,
+        show_log=False,
+    )
+
+    # Convert bytes to opencv image
+    nparr = np.frombuffer(data, np.uint8)
+    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    
+    if img is None:
+        logger.error("[file_parser] Failed to decode image")
+        return "", 0
+
+    result = ocr_engine.ocr(img, cls=True)
+    if result and result[0]:
+        lines = [r[1][0] for r in result[0] if r and r[1] and r[1][0].strip()]
+        return "\n".join(lines), 1
+    
+    return "", 0
 
 
 def _extract_txt(data: bytes) -> tuple[str, int]:
