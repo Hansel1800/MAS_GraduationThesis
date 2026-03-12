@@ -1,7 +1,7 @@
 ---
 title: Quy định của Bộ GD&ĐT
 source: https://hvnh.edu.vn/pdt/vn/bgddt
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/bgddt](https://hvnh.edu.vn/pdt/vn/bgddt)

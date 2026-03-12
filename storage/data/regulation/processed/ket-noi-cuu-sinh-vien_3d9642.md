@@ -1,7 +1,7 @@
 ---
 title: Kết nối Cựu Sinh viên
 source: https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html](https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html)

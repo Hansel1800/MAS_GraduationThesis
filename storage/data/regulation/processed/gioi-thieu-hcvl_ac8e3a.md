@@ -1,7 +1,7 @@
 ---
 title: Giới thiệu HCVL
 source: https://hvnh.edu.vn/ctsv/vn/hcvl/hoi-cho-viec-lam-2025-647.html
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hcvl/hoi-cho-viec-lam-2025-647.html](https://hvnh.edu.vn/ctsv/vn/hcvl/hoi-cho-viec-lam-2025-647.html)

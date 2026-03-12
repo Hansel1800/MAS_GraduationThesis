@@ -1,7 +1,7 @@
 ---
 title: Thông báo
 source: https://hvnh.edu.vn/pdt/vn/thongbao
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao](https://hvnh.edu.vn/pdt/vn/thongbao)

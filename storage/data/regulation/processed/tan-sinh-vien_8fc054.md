@@ -1,7 +1,7 @@
 ---
 title: TÂN SINH VIÊN
 source: https://hvnh.edu.vn/ctsv/vn/tansinhvien
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/tansinhvien](https://hvnh.edu.vn/ctsv/vn/tansinhvien)

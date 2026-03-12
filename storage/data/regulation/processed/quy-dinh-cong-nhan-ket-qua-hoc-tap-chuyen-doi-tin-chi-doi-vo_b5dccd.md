@@ -1,7 +1,7 @@
 ---
 title: Quy định công nhận kết quả học tập, chuyển đổi tín chỉ đối với chương trình đào tạo trình độ đại học tại Học viện Ngân hàng
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-cong-nhan-ket-qua-hoc-tap-chuyen-doi-tin-chi-doi-voi-chuong-trinh-dao-tao-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-308.html
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-cong-nhan-ket-qua-hoc-tap-chuyen-doi-tin-chi-doi-voi-chuong-trinh-dao-tao-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-308.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-cong-nhan-ket-qua-hoc-tap-chuyen-doi-tin-chi-doi-voi-chuong-trinh-dao-tao-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-308.html)

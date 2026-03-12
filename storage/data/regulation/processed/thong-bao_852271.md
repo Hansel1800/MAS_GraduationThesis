@@ -1,7 +1,7 @@
 ---
 title: THÔNG BÁO
 source: https://hvnh.edu.vn/ctsv/vn/tintucctsv
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/tintucctsv](https://hvnh.edu.vn/ctsv/vn/tintucctsv)

@@ -1,7 +1,7 @@
 ---
 title: Chương trình đào tạo
 source: https://hvnh.edu.vn/pdt/vn/ctdt
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/ctdt](https://hvnh.edu.vn/pdt/vn/ctdt)

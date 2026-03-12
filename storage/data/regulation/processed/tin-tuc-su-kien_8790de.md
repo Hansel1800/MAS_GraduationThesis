@@ -1,7 +1,7 @@
 ---
 title: TIN TỨC - SỰ KIỆN
 source: https://hvnh.edu.vn/ctsv/vn/hocbong#.
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong#.](https://hvnh.edu.vn/ctsv/vn/hocbong#.)

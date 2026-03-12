@@ -1,7 +1,7 @@
 ---
 title: Quy định đăng ký và hủy đăng ký học phần trong đào tạo đại học chính quy tại Học viện Ngân hàng.
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-dang-ky-va-huy-dang-ky-hoc-phan-trong-dao-tao-dai-hoc-chinh-quy-tai-hoc-vien-ngan-hang-344.html
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-dang-ky-va-huy-dang-ky-hoc-phan-trong-dao-tao-dai-hoc-chinh-quy-tai-hoc-vien-ngan-hang-344.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-dang-ky-va-huy-dang-ky-hoc-phan-trong-dao-tao-dai-hoc-chinh-quy-tai-hoc-vien-ngan-hang-344.html)

@@ -1,7 +1,7 @@
 ---
 title: Thông báo: Về việc xét cấp học bổng khuyến khích học tập Hệ chất lượng cao và Hệ quốc tế
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-xet-cap-hoc-bong-khuyen-khich-hoc-tap-he-chat-luong-cao-va-he-quoc-te-828.html
-date: 12/03/2026 08:13
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-xet-cap-hoc-bong-khuyen-khich-hoc-tap-he-chat-luong-cao-va-he-quoc-te-828.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-xet-cap-hoc-bong-khuyen-khich-hoc-tap-he-chat-luong-cao-va-he-quoc-te-828.html)

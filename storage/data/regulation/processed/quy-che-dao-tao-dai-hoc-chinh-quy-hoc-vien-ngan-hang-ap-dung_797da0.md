@@ -1,7 +1,7 @@
 ---
 title: Quy chế đào tạo đại học chính quy Học viện Ngân hàng (áp dụng cho Khoá tuyển sinh từ năm 2024)
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-chinh-quy-hoc-vien-ngan-hang-ap-dung-cho-khoa-tuyen-sinh-tu-nam-2024-358.html
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-chinh-quy-hoc-vien-ngan-hang-ap-dung-cho-khoa-tuyen-sinh-tu-nam-2024-358.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-chinh-quy-hoc-vien-ngan-hang-ap-dung-cho-khoa-tuyen-sinh-tu-nam-2024-358.html)

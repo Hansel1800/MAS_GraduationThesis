@@ -1,7 +1,7 @@
 ---
 title: Liên thông Đại học
 source: https://hvnh.edu.vn/pdt/vn/ltcddh
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/ltcddh](https://hvnh.edu.vn/pdt/vn/ltcddh)

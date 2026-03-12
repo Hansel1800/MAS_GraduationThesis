@@ -1,7 +1,7 @@
 ---
 title: Thông báo đăng ký hướng chuyên sâu dành cho Khóa 23
 source: https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-dang-ky-huong-chuyen-sau-danh-cho-khoa-23-339.html
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-dang-ky-huong-chuyen-sau-danh-cho-khoa-23-339.html](https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-dang-ky-huong-chuyen-sau-danh-cho-khoa-23-339.html)

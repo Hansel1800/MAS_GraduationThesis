@@ -1,7 +1,7 @@
 ---
 title: Trao đổi sinh viên
 source: https://hvnh.edu.vn/pdt/vn/tdsv
-date: 12/03/2026 08:14
+date: 12/03/2026 08:47
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/tdsv](https://hvnh.edu.vn/pdt/vn/tdsv)
