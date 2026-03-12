@@ -63,7 +63,16 @@ def search_major_info_tool(query: str) -> str:
         n_results=3, candidate_pool=15, max_chars=2000
     )
     if results:
-        return format_rag_context(results, max_chars=2000)
+        # Tự format context để kèm URL
+        parts = []
+        for i, r in enumerate(results, 1):
+            source_url = r.get("metadata", {}).get("source", "")
+            doc = r.get("document", "")
+            chunk = f"[{i}] {doc}"
+            if source_url.startswith("http"):
+                chunk += f"\n\nSource URL: {source_url}"
+            parts.append(chunk)
+        return "\n\n---\n\n".join(parts)
     
     # 3. Trả về tất cả ngành summary nếu không tìm thấy
     return f"Không tìm thấy ngành '{query}'. Danh sách ngành có:\n" + \
@@ -175,6 +184,12 @@ Tư vấn chi tiết, khách quan và nhiệt tình về:
 
 ## Context ngành học hiện tại:
 {major_context}
+
+## Quy tắc trả lời:
+1. Trả lời bằng tiếng Việt, thân thiện, format Markdown rõ ràng.
+2. **LUÔN trích dẫn nguồn (References)**: Ở cuối mỗi câu trả lời, hãy tạo mục "### 📍 Tham khảo" và liệt kê tên ngành kèm link `Source URL` bạn lấy từ tool. 
+   - Ví dụ: [Ngành Kế toán - HVNH](https://hvnh.edu.vn/pdt/vn/dao-tao-dai-hoc/ke-toan-232.html)
+3. Nếu không tìm thấy thông tin cụ thể, hãy thành thật trả lời và gợi ý sinh viên liên hệ Phòng Đào tạo.
 """
 
 

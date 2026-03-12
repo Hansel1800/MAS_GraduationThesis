@@ -96,7 +96,13 @@ def search_knowledge_base(
                 if meta.get("tac_gia") or meta.get("author"):
                     meta_parts.append(f"Tác giả: {meta.get('tac_gia') or meta.get('author')}")
                 if meta.get("nguon") or meta.get("source"):
-                    meta_parts.append(f"Nguồn: {meta.get('nguon') or meta.get('source')}")
+                    val = meta.get("nguon") or meta.get("source")
+                    if str(val).startswith("http"):
+                        meta_parts.append(f"URL: {val}")
+                    else:
+                        meta_parts.append(f"Nguồn: {val}")
+                if meta.get("url"):
+                    meta_parts.append(f"URL: {meta.get('url')}")
                 if meta.get("nam") or meta.get("year"):
                     meta_parts.append(f"Năm: {meta.get('nam') or meta.get('year')}")
             

@@ -206,7 +206,14 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId }) => {
                     <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed w-fit flex flex-col gap-2 min-w-[60px]">
                       {msg.text || !msg.streaming ? (
                         <div className="markdown-body text-[14.5px]">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          <ReactMarkdown 
+                            remarkPlugins={[remarkGfm]}
+                            components={{
+                              a: ({ node, ...props }) => (
+                                <a {...props} target="_blank" rel="noopener noreferrer" />
+                              )
+                            }}
+                          >
                             {msg.text + (msg.streaming ? " █" : "")}
                           </ReactMarkdown>
                         </div>

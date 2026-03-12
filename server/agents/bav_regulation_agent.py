@@ -63,16 +63,20 @@ def search_regulation(query: str, n_results: int = 5) -> str:
     formatted = []
     for i, r in enumerate(results, 1):
         meta = r.get("metadata", {})
-        source = meta.get("source", "Quy chế HVNH")
+        source_url = meta.get("source", "")
+        title  = meta.get("title", "Tài liệu HVNH")
         page   = meta.get("page", "")
-        title  = meta.get("title", "")
 
-        header = f"📋 **[{i}] {title or source}"
+        header = f"📋 **[{i}] {title}**"
         if page:
-            header += f" - Trang {page}"
-        header += "**"
+            header += f" (Trang {page})"
+        
+        # Thêm URL vào content để LLM thấy
+        content = r['document']
+        if source_url.startswith("http"):
+            content += f"\n\nSource URL: {source_url}"
 
-        formatted.append(f"{header}\n{r['document'][:900]}")
+        formatted.append(f"{header}\n{content[:1200]}")
 
     logger.info(f"[search_regulation] Đã tìm được {len(results)} điều khoản (BM25+semantic+RRF)")
     return "\n\n---\n\n".join(formatted)
@@ -103,7 +107,8 @@ SYSTEM_PROMPT = """Bạn là trợ lý giải đáp quy chế, sự kiện, họ
 
 **Quy tắc trả lời:**
 1. Trả lời bằng tiếng Việt, thân thiện, format Markdown rõ ràng, in đậm thông tin quan trọng.
-2. LUÔN trích dẫn nguồn nếu có (từ `search_regulation`).
+2. **LUÔN trích dẫn nguồn (References)**: Ở cuối câu trả lời, hãy tạo một mục mang tên "### 📍 Tham khảo" và liệt kê các link `Source URL` mà bạn đã sử dụng từ tool `search_regulation`. Nếu tool trả về nhiều nguồn, hãy liệt kê hết để tăng tính tin cậy. 
+   - Ví dụ: [Tên tài liệu](Tên URL bài gốc)
 3. Dựa chính xác vào nội dung RAG, TUYỆT ĐỐI không tự bịa đặt số liệu hoặc quy chế.
 4. LUÔN chú ý hiểu theo nghĩa tương đương (Ví dụ: "chuẩn đầu ra ngoại ngữ" chính là "yêu cầu năng lực ngôn ngữ Anh / chuẩn Tiếng Anh"). Hãy linh hoạt tổng hợp nếu trong RAG có các thông tin đồng nghĩa.
 """
