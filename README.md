@@ -106,7 +106,7 @@ Query
 
 ---
 
-## 🔀 n8n Automation — Làn gió mới của Trường
+## 🔀 n8n Automation 
 
 > **n8n** là nền tảng automation (tự động hóa) mã nguồn mở, cho phép kết nối các dịch vụ và API không cần code phức tạp. Trong hệ thống này, n8n đóng vai trò **bộ điều phối trung tâm** — tự động phát hiện, xử lý và đẩy dữ liệu mới từ HVNH vào hệ thống AI mà không cần can thiệp thủ công.
 
