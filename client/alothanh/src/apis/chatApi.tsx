@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:8000/api/v1";
+const BASE_URL = "http://14.225.222.234:8000/api/v1";
 
 // Map frontend agent keys → correct server SSE streaming endpoints
 const AGENT_ENDPOINT_MAP: Record<string, string> = {

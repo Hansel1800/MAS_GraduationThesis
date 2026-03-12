@@ -21,6 +21,7 @@ origins = [
     "http://localhost:8501",  # Streamlit
     "http://localhost:3000",  # React
     "http://localhost:5173",  # Vite
+    "http://14.225.222.234:3000",
 ]
 
 app.add_middleware(
