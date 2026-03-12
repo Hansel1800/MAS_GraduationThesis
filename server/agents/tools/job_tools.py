@@ -19,7 +19,7 @@ logger = setup_logger("tool.job_tools")
 # Tool 1: Tìm danh sách URL job (Tavily)
 # ──────────────────────────────────────────────────────────────────
 @tool
-def search_jobs_tool(query: str, max_results: int = 5) -> str:
+def search_jobs_tool(query: str, max_results: int = 15) -> str:
     """Tìm kiếm tin tuyển dụng (Job URLs) trên các website việc làm uy tín.
     
     Sử dụng tool này khi:
@@ -28,7 +28,7 @@ def search_jobs_tool(query: str, max_results: int = 5) -> str:
     
     Args:
         query: Từ khoá vị trí muốn tìm (ví dụ: "tuyển dụng tín dụng ngân hàng HN")
-        max_results: Số lượng link trả về (mặc định 5).
+        max_results: Số lượng link trả về (mặc định 20 để có dataset lớn cho AI lọc và sắp xếp).
     
     Returns:
         JSON string danh sách jobs với title, url, company, snippet.
@@ -52,33 +52,80 @@ def search_jobs_tool(query: str, max_results: int = 5) -> str:
         
     try:
         client = TavilyClient(api_key=settings.TAVILY_API_KEY)
-        enhanced_query = f"tuyển dụng {query} 2025 2026"
+        enhanced_query = f'tuyển dụng {query} ("tại" OR "-") -site:topcv.vn/viec-lam-* -site:vietnamworks.com/tim-viec-lam/* 2025'
         
         response = client.search(
             query=enhanced_query,
             search_depth="advanced",
-            max_results=max_results,
+            max_results=max_results + 10, # Fetch more to filter down
             include_domains=JOB_SITES,
         )
         results = response.get("results", [])
 
         if not results:
             logger.warning("[search_jobs_tool] Không tìm thấy trên job sites, fallback")
-            response = client.search(query=f"tuyển dụng {query}", search_depth="basic", max_results=max_results)
+            response = client.search(query=f"tuyển dụng {query} tại", search_depth="basic", max_results=max_results + 5)
             results = response.get("results", [])
             
         if not results:
             return "Không tìm thấy tin tuyển dụng phù hợp."
 
-        jobs = [{
-            "index": i + 1,
-            "title": r.get("title", "Không có tiêu đề"),
-            "url": r.get("url", ""),
-            "company": r.get("url", "").split("/")[2] if r.get("url") else "",
-            "snippet": r.get("content", "")[:200],
-        } for i, r in enumerate(results)]
+        jobs = []
+        # Danh sách các từ khóa rác của link tổng hợp (không phải JD cụ thể)
+        aggregate_markers = [
+            "/tim-viec-lam", "tai-ha-noi", "tai-ho-chi-minh", 
+            "tat-ca-viec-lam", "/search"
+        ]
+        
+        for r in results:
+            if len(jobs) >= max_results:
+                break
+                
+            raw_title = r.get("title", "Không có tiêu đề")
+            raw_url = r.get("url", "")
+            raw_content = r.get("content", "")
+            
+            title_lower = raw_title.lower()
+            # Bỏ qua các link dạng danh sách tổng hợp
+            is_aggregate = any(marker in raw_url.lower() for marker in aggregate_markers)
+            
+            import re
+            # Regex lọc cực gắt: "tuyển dụng X việc làm", "120 việc làm", "tất cả việc làm"
+            has_plural_jobs = bool(re.search(r'(tuyển dụng \d+ việc làm|\d+ việc làm|tất cả việc làm|việc làm it chất nhất)', title_lower))
+            is_generic_question = bool(re.search(r'(là gì\?|cơ hội nghề nghiệp|lương bao nhiêu)', title_lower))
+            
+            if is_aggregate or has_plural_jobs or is_generic_question:
+                continue
+            
+            # Heuristic lọc Tên Công Ty (tránh lấy tên miền như topcv.vn)
+            company_guess = "Chưa có thông tin"
+            if " tại " in title_lower:
+                parts = raw_title.split(" tại ")
+                if len(parts) > 1:
+                    company_guess = parts[-1].split(" - ")[0].split("|")[0].strip()
+            elif " - " in raw_title:
+                parts = raw_title.split(" - ")
+                if len(parts) > 1:
+                    company_guess = parts[-1].strip()
+            
+            # Nếu tên công ty vẫn dính tên miền (VD: topcv.vn), đổi thành Chưa có thông tin
+            if "topcv.vn" in company_guess.lower() or "vietnamworks.com" in company_guess.lower() or "careerviet" in company_guess.lower():
+                company_guess = "Chưa có thông tin"
 
-        logger.info(f"[search_jobs_tool] Tìm được {len(jobs)} jobs")
+            jobs.append({
+                "index": len(jobs) + 1,
+                "title": raw_title,
+                "url": raw_url,
+                "company": company_guess,
+                "snippet": raw_content[:200]
+            })
+
+        logger.info(f"[search_jobs_tool] Lọc được {len(jobs)} jobs cụ thể")
+        
+        # Nếu filter gắt quá khiến hụt jobs, trả về raw results gỡ gạc
+        if not jobs and results:
+            jobs = [{"index": i+1, "title": r.get("title"), "url": r.get("url"), "company": r.get("url").split("/")[2], "snippet": r.get("content")[:100]} for i, r in enumerate(results[:max_results])]
+            
         return json.dumps(jobs, ensure_ascii=False)
         
     except Exception as e:
@@ -93,40 +140,57 @@ def search_jobs_tool(query: str, max_results: int = 5) -> str:
 def scrape_and_index_jd_tool(url: str, company: str = "") -> str:
     """
     Cào nội dung Job Description từ URL, clean markdown và index vào ChromaDB + PostgreSQL.
-    
-    n8n Zone: 'scrape_jd' — POST /webhook/hvnh-agent {"action":"scrape_jd","url":"..."}
-    
-    Sử dụng khi:
-    - Có URL tuyển dụng cụ thể và cần đọc + lưu JD chi tiết.
-    
-    Args:
-        url: Link bài tuyển dụng.
-        company: Tên công ty (lấy từ search_jobs_tool metadata).
-    
-    Returns:
-        Clean summary của JD (≤2000 chars) kèm thông tin HR contact.
+    Hệ thống hỗ trợ Hybrid Scraping: Thử n8n webhook trước, nếu lỗi sẽ tự động fallback cào trực tiếp.
     """
     logger.info(f"[scrape_and_index_jd_tool] URL: {url}")
     
+    raw = ""
     webhook_url = settings.N8N_SCRAPE_WEBHOOK_URL
-    if not webhook_url:
-        return "⚠️ Thiếu N8N_SCRAPE_WEBHOOK_URL trong cấu hình."
+    success_via_n8n = False
 
+    # 1. Thử qua n8n Webhook
+    if webhook_url:
+        try:
+            with httpx.Client(timeout=25.0) as client:
+                response = client.post(webhook_url, json={"action": "scrape_jd", "url": url})
+                if response.status_code == 200:
+                    raw_resp = response.text
+                    # n8n đôi khi trả về "Error in workflow" nhưng status vẫn 200
+                    if "Error in workflow" not in raw_resp and len(raw_resp) > 100:
+                        raw = raw_resp
+                        success_via_n8n = True
+                        logger.info("[scrape_and_index_jd_tool] Scrape success via n8n")
+        except Exception as e:
+            logger.warning(f"[scrape_and_index_jd_tool] n8n failed: {e}")
+
+    # 2. Fallback: Cào trực tiếp từ server nếu n8n thất bại
+    if not success_via_n8n:
+        logger.info("[scrape_and_index_jd_tool] Fallback to local scraping...")
+        try:
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+            }
+            with httpx.Client(timeout=15.0, headers=headers, follow_redirects=True) as client:
+                resp = client.get(url)
+                resp.raise_for_status()
+                raw = resp.text
+                logger.info(f"[scrape_and_index_jd_tool] Local scrape success: {len(raw)} chars")
+        except Exception as e:
+            logger.error(f"[scrape_and_index_jd_tool] All scraping methods failed: {e}")
+            return f"⚠️ Lỗi: Không thể truy cập nội dung từ bài viết này ({str(e)}). Vui lòng kiểm tra lại đường dẫn."
+
+    if not raw or len(raw) < 100:
+        return "⚠️ Nội dung trích xuất quá ngắn hoặc không có giá trị thông tin."
+
+    # 3. Clean và Index
     try:
-        with httpx.Client(timeout=28.0) as client:
-            response = client.post(webhook_url, json={"action": "scrape_jd", "url": url})
-            response.raise_for_status()
-            raw = response.text
-
-        if not raw or len(raw) < 50:
-            return "⚠️ Không trích xuất được nội dung (trang quá ngắn hoặc bị chặn)."
-
         from server.services.job_indexer import clean_jd, index_jd_to_store
         clean_data = clean_jd(raw)
         clean_data["company"] = company or clean_data.get("company")
+        
         index_jd_to_store(url, clean_data, company=company)
 
-        # Trả về context gọn cho LLM
         result = {
             "url": url,
             "title": clean_data.get("title"),
@@ -135,15 +199,12 @@ def scrape_and_index_jd_tool(url: str, company: str = "") -> str:
             "hr_email": clean_data.get("hr_email"),
             "hr_phone": clean_data.get("hr_phone"),
             "jd_summary": clean_data.get("jd_summary"),
+            "scraped_via": "n8n" if success_via_n8n else "local_fallback"
         }
-        logger.info(f"[scrape_and_index_jd_tool] Index OK, summary {len(clean_data.get('jd_summary',''))} chars")
         return json.dumps(result, ensure_ascii=False)
-
-    except httpx.ReadTimeout:
-        return "⚠️ n8n không phản hồi trong 28s. Thử URL khác."
     except Exception as e:
-        logger.error(f"[scrape_and_index_jd_tool] Error: {e}")
-        return f"⚠️ Lỗi: {str(e)}"
+        logger.error(f"[scrape_and_index_jd_tool] Processing error: {e}")
+        return f"⚠️ Lỗi xử lý dữ liệu sau khi cào: {str(e)}"
 
 
 # ──────────────────────────────────────────────────────────────────

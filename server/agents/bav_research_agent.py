@@ -91,14 +91,20 @@ TOOLS = [
 # =====================================================
 # NODE FUNCTIONS cho LangGraph
 # =====================================================
-def create_agent_node(state: AgentState) -> dict:
-    """Node chính: LLM quyết định dùng tool hay trả lời trực tiếp."""
+def create_agent_node_sync(state: AgentState) -> dict:
+    pass
+
+from langchain_core.runnables import RunnableConfig
+
+async def create_agent_node(state: AgentState, config: RunnableConfig) -> dict:
+    """Node chính: LLM quyết định dùng tool hay trả lời trực tiếp (bất đồng bộ)."""
     logger.info(f"[Agent] Xử lý {len(state['messages'])} messages")
     
     llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.7,
         max_tokens=2000,
+        streaming=True,
         api_key=settings.OPENAI_API_KEY
     )
     
@@ -112,8 +118,8 @@ def create_agent_node(state: AgentState) -> dict:
     messages = [msg for msg in state["messages"] if not isinstance(msg, SystemMessage)]
     all_messages = [system_msg] + list(messages)
     
-    # Gọi LLM
-    response = llm_with_tools.invoke(all_messages)
+    # BẮT BUỘC dùng ainvoke để astream_events bắt được stream kèm config
+    response = await llm_with_tools.ainvoke(all_messages, config)
     
     logger.info(
         f"[Agent] Response type: {'tool_calls' if response.tool_calls else 'direct'}, "

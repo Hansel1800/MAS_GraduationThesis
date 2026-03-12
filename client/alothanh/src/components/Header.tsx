@@ -13,16 +13,32 @@ const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-16 min-h-[64px] shrink-0 sticky top-0 flex items-center justify-between px-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20">
-      <div className="flex items-center gap-3">
-        <img src={logohvnh} alt="HVNH Logo" className="w-8 h-8 object-contain" />
-        <h2 className="font-bold text-slate-800 dark:text-white">Hệ thống tư vấn học thuật BAV</h2>
+    <header className="h-16 min-h-[64px] shrink-0 sticky top-0 flex items-center justify-between px-4 sm:px-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20 gap-3">
+      {/* Left: Logo + Title */}
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <img
+          src={logohvnh}
+          alt="HVNH Logo"
+          className="w-8 h-8 object-contain shrink-0"
+        />
+        <h2 className="font-bold text-slate-800 dark:text-white text-sm sm:text-base leading-tight truncate hidden sm:block">
+          Hệ thống tư vấn học thuật BAV
+        </h2>
       </div>
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-slate-500 dark:text-slate-400 hidden sm:inline">{email}</span>
+
+      {/* Right: Email + Logout */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {email && (
+          <span
+            className="text-sm text-slate-500 dark:text-slate-400 hidden md:inline-block max-w-[200px] truncate"
+            title={email}
+          >
+            {email}
+          </span>
+        )}
         <button
           onClick={handleLogout}
-          className="px-4 py-2 text-sm font-bold text-white bg-red-500 rounded-lg hover:bg-red-600 transition-all shadow-lg shadow-red-500/20"
+          className="px-3 sm:px-4 py-2 text-sm font-bold text-white bg-red-500 rounded-lg hover:bg-red-600 active:scale-95 transition-all shadow-md shadow-red-500/20 whitespace-nowrap"
         >
           Đăng xuất
         </button>

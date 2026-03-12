@@ -162,43 +162,94 @@ def _ocr_pdf_paddleocr(data: bytes) -> tuple[str, int]:
 
 def _extract_pdf(data: bytes) -> tuple[str, int]:
     """
-    PDF extraction với 2 lớp:
-    Layer 1: pdfplumber — nhanh, text-based PDF
-    Layer 2: PaddleOCR (lang='vi') — khi text rỗng hoặc bị lỗi font
+    PDF extraction với hỗ trợ Table thông qua pdfplumber + PaddleOCR fallback.
     """
     import pdfplumber
+    
     pages_text = []
-    with pdfplumber.open(io.BytesIO(data)) as pdf:
-        for i, page in enumerate(pdf.pages):
-            t = page.extract_text()
-            if t and t.strip():
-                pages_text.append(f"[Trang {i+1}]\n{t.strip()}")
-    text = "\n\n".join(pages_text)
+    page_count = 0
+    
+    try:
+        # Layer 1: pdfplumber để lấy cả Text và Table cấu trúc
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            page_count = len(pdf.pages)
+            for i, page in enumerate(pdf.pages):
+                page_content = []
+                
+                # 1. Trích xuất text thuần
+                text = page.extract_text()
+                if text:
+                    page_content.append(text.strip())
+                
+                # 2. Trích xuất Tables và convert sang Markdown
+                tables = page.extract_tables()
+                if tables:
+                    for table in tables:
+                        if not table or not any(table): continue
+                        md_rows = []
+                        for row_idx, row in enumerate(table):
+                            # Clean cells: loại bỏ newline trong ô để không làm vỡ Markdown table
+                            cells = [str(cell or "").strip().replace("\n", " ").replace("|", "\\|") for cell in row]
+                            if not any(cells): continue
+                            md_rows.append("| " + " | ".join(cells) + " |")
+                            if row_idx == 0:
+                                md_rows.append("| " + " | ".join(["---"] * len(cells)) + " |")
+                        
+                        if md_rows:
+                            page_content.append("\n\n" + "\n".join(md_rows) + "\n\n")
+                
+                if page_content:
+                    pages_text.append(f"[Trang {i+1}]\n" + "\n\n".join(page_content))
+        
+        full_text = "\n\n".join(pages_text)
+        
+    except Exception as e:
+        logger.error(f"PDF extraction failed: {e}")
+        full_text = ""
 
-    # ── Check cần OCR không ────────────────────────────────────
-    if _is_garbled(text):
-        logger.info(f"[file_parser] pdfplumber text garbled or empty ({len(text)} chars) → OCR")
-        text, page_count = _ocr_pdf_paddleocr(data)
-        return text, page_count
+    # ── Check cần OCR không (nếu trích xuất ra rác hoặc rỗng) ────────────────
+    if _is_garbled(full_text):
+        logger.info(f"[file_parser] PDF text garbled or empty ({len(full_text)} chars) → PaddleOCR")
+        return _ocr_pdf_paddleocr(data)
 
-    return text, len(pages_text)
+    return full_text, page_count
 
 
 def _extract_docx(data: bytes) -> tuple[str, int]:
-    """DOCX (Word 2007+) → python-docx."""
+    """DOCX (Word 2007+) → python-docx với hỗ trợ Markdown Table."""
     from docx import Document
     doc = Document(io.BytesIO(data))
+    
+    # Duyệt qua các phần tử của document để giữ thứ tự paragraph và table
+    full_elements = []
+    
+    # Helper để convert docx table sang markdown
+    def _docx_table_to_md(table):
+        rows = []
+        for i, row in enumerate(table.rows):
+            cells = [cell.text.strip().replace("\n", " ").replace("|", "\\|") for cell in row.cells]
+            if not any(cells): continue
+            rows.append("| " + " | ".join(cells) + " |")
+            if i == 0: # Thêm separator sau header
+                rows.append("| " + " | ".join(["---"] * len(cells)) + " |")
+        return "\n\n" + "\n".join(rows) + "\n\n"
+
+    # doc.paragraphs và doc.tables không track thứ tự lẫn nhau tốt. 
+    # Dùng cách đơn giản hơn: lấy paragraph trước, sau đó nối table vào cuối 
+    # (hoặc dùng _element duyệt XML nếu cần chính xác tuyệt đối, nhưng ở đây ưu tiên tính ổn định)
     paragraphs = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
-    # Lấy thêm text từ tables
+    
+    md_tables = []
     for table in doc.tables:
-        for row in table.rows:
-            row_text = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
-            if row_text:
-                paragraphs.append(row_text)
+        md_tables.append(_docx_table_to_md(table))
+    
     text = "\n\n".join(paragraphs)
-    # Đếm sections/headings như "pages"
+    if md_tables:
+        text += "\n\n### BẢNG DỮ LIỆU TRONG FILE\n" + "\n".join(md_tables)
+
     sections = sum(1 for p in doc.paragraphs if p.style.name.startswith("Heading"))
     return text, max(sections, 1)
+
 
 
 def _extract_doc(data: bytes) -> tuple[str, int]:
@@ -228,21 +279,15 @@ def _extract_pptx(data: bytes) -> tuple[str, int]:
 
 
 def _extract_html(data: bytes) -> tuple[str, int]:
-    """HTML → BeautifulSoup4, loại bỏ scripts/styles."""
+    """HTML → Dùng unified data_cleaner để giữ cấu trúc bảng và format Markdown."""
     try:
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(data, "html.parser")
-        # Loại bỏ script, style, nav, footer
-        for tag in soup(["script", "style", "nav", "footer", "header", "aside"]):
-            tag.decompose()
-        text = soup.get_text(separator="\n", strip=True)
-    except ImportError:
-        # Fallback: strip HTML bằng regex
-        text = re.sub(r"<[^>]+>", " ", data.decode("utf-8", errors="ignore"))
-    # Normalize
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    text = re.sub(r" {2,}", " ", text)
-    return text.strip(), 1
+        from server.services.data_cleaner import clean_text_to_markdown_regex
+        html_str = data.decode("utf-8", errors="ignore")
+        text = clean_text_to_markdown_regex(html_str, doc_type="general")
+        return text.strip(), 1
+    except Exception as e:
+        logger.error(f"HTML extraction failed: {e}")
+        return data.decode("utf-8", errors="ignore"), 1
 
 
 def _extract_txt(data: bytes) -> tuple[str, int]:

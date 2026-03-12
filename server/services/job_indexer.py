@@ -34,64 +34,61 @@ JD_EXPIRES_DAYS = 30
 # =====================================================
 # ZONE: MARKDOWN CLEANER
 # =====================================================
+from server.services.data_cleaner import clean_text_to_markdown_regex
+
 def clean_jd(raw_markdown: str) -> dict:
     """
-    Strip noise từ raw markdown của Firecrawl và trích xuất các section quan trọng.
-    Không dùng LLM — chỉ dùng regex → zero token cost.
-    
-    Returns dict:
-        title, company, salary, hr_email, hr_phone, description, requirements, jd_summary
+    Sử dụng unified cleaning logic kết hợp với trích xuất trường thông tin đặc thù cho JD.
     """
-    # 1. Xóa markdown links ảnh
-    text = re.sub(r'!\[.*?\]\(.*?\)', '', raw_markdown)
-    # 2. Xóa HTML tags còn sót
-    text = re.sub(r'<[^>]+>', '', text)
-    # 3. Xóa URLs thuần (http/https)
-    text = re.sub(r'https?://\S+', '', text)
-    # 4. Xóa các dòng chỉ có ký tự đặc biệt (menu divider, empty headers)
-    text = re.sub(r'^[=\-_*#|\\/ ]{3,}$', '', text, flags=re.MULTILINE)
-    # 5. Xóa các phần Cookie / Subscribe / Footer thường xuất hiện phía dưới
-    noise_patterns = [
-        r'(?i)(cookie|chính sách bảo mật|terms of use|privacy policy|© \d{4}|all rights reserved)',
-        r'(?i)(đăng ký nhận thông báo|newsletter|subscribe|follow us)',
-        r'(?i)(tải app|download app|google play|app store)',
-    ]
-    for p in noise_patterns:
-        text = re.sub(p + r'.{0,200}', '', text)
-    # 6. Collapse nhiều dòng trắng liên tiếp
-    text = re.sub(r'\n{3,}', '\n\n', text)
-    text = text.strip()
-
-    # Trích xuất email và phone
+    # 1. Sử dụng core cleaning logic (Regex-based)
+    text = clean_text_to_markdown_regex(raw_markdown, doc_type="job_description")
+    
+    # 2. Trích xuất email và phone từ raw (vì core cleaner có thể đã lọc bớt context xung quanh)
     emails = re.findall(r'[\w\.-]+@[\w\.-]+\.\w+', raw_markdown)
     phones = re.findall(r'(?:\+84|0)[\d\s\.\-]{8,12}', raw_markdown)
     hr_email = emails[0] if emails else None
     hr_phone = phones[0] if phones else None
 
-    # Trích xuất lương
+    # 3. Trích xuất lương
     salary_match = re.search(
         r'(?i)(lương|salary|thu nhập|mức lương).{0,20}([\d\.,]+ ?[–\-] ?[\d\.,]+ ?(?:triệu|million|USD|VND)?)',
         raw_markdown
     )
     salary = salary_match.group(0)[:100] if salary_match else None
 
-    # Tóm tắt ngắn cho LLM (max 2000 chars từ phần đầu text đã sạch)
-    jd_summary = text[:2000] if len(text) > 2000 else text
+    # 4. Trích xuất deadline
+    deadline_match = re.search(
+        r'(?i)'
+        r'(?:hạn nộp|deadline|ngày hết hạn|hết hạn|apply by|closing date|hạn ứng tuyển)'
+        r'[:\s]*'
+        r'(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}'
+        r'|\d{4}[\/-]\d{1,2}[\/-]\d{1,2}'
+        r'|\d{1,2}\s+(?:tháng|th)\.?\s+\d{1,2}\s+(?:năm|n)?\s*\d{2,4}'
+        r'|\d{1,2}\s+[A-Za-z]+\.?\s+\d{4})',
+        raw_markdown
+    )
+    deadline = deadline_match.group(1).strip() if deadline_match else None
 
-    # Cố gắng lấy tiêu đề (dòng đầu không rỗng)
+    # JD Summary dùng cho embedding
+    jd_summary = text[:4500] if len(text) > 4500 else text
+
+    # Lấy tiêu đề
     lines = [l.strip() for l in text.split('\n') if l.strip()]
     title = lines[0].lstrip('#').strip() if lines else "Unknown Position"
 
-    logger.info(f"[clean_jd] Raw: {len(raw_markdown)} chars → Cleaned summary: {len(jd_summary)} chars")
+    logger.info(
+        f"[clean_jd] Unified Clean OK | Title: {title[:40]} | deadline={'found' if deadline else 'not found'}"
+    )
 
     return {
-        "title": title[:300],
-        "company": None,   # sẽ được Agent điền vào từ search_jobs_tool metadata
-        "salary": salary,
-        "hr_email": hr_email,
-        "hr_phone": hr_phone,
-        "jd_summary": jd_summary,
-        "raw_markdown": raw_markdown,
+        "title":          title[:300],
+        "company":        None,
+        "salary":         salary,
+        "hr_email":       hr_email,
+        "hr_phone":       hr_phone,
+        "deadline":       deadline,
+        "jd_summary":     jd_summary,
+        "raw_markdown":   raw_markdown,
         "full_clean_text": text,
     }
 
@@ -119,12 +116,13 @@ def index_jd_to_store(url: str, clean_data: dict, company: str = None, expires_d
             ids=[doc_id],
             documents=[clean_data["jd_summary"]],
             metadatas=[{
-                "url": url,
-                "title": clean_data.get("title", "")[:200],
-                "company": company or "",
+                "url":      url,
+                "title":    clean_data.get("title", "")[:200],
+                "company":  company or "",
                 "hr_email": clean_data.get("hr_email") or "",
                 "hr_phone": clean_data.get("hr_phone") or "",
-                "salary": clean_data.get("salary") or "",
+                "salary":   clean_data.get("salary") or "",
+                "deadline": clean_data.get("deadline") or "",   # ← deadline thật
                 "expires_at": expires_at.isoformat(),
             }]
         )
@@ -137,26 +135,28 @@ def index_jd_to_store(url: str, clean_data: dict, company: str = None, expires_d
         db: Session = SessionLocal()
         existing = db.query(Job).filter(Job.url == url).first()
         if existing:
-            existing.job_title = clean_data.get("title")
-            existing.company = company
-            existing.salary = clean_data.get("salary")
-            existing.hr_email = clean_data.get("hr_email")
-            existing.hr_phone = clean_data.get("hr_phone")
+            existing.job_title  = clean_data.get("title")
+            existing.company    = company
+            existing.salary     = clean_data.get("salary")
+            existing.hr_email   = clean_data.get("hr_email")
+            existing.hr_phone   = clean_data.get("hr_phone")
+            existing.deadline   = clean_data.get("deadline")   # ← lưu deadline thật
             existing.jd_summary = clean_data.get("jd_summary")
             existing.raw_markdown = clean_data.get("raw_markdown")
             existing.expires_at = expires_at
-            existing.is_active = True
+            existing.is_active  = True
         else:
             job = Job(
                 url=url,
-                job_title=clean_data.get("title"),
-                company=company,
-                salary=clean_data.get("salary"),
-                hr_email=clean_data.get("hr_email"),
-                hr_phone=clean_data.get("hr_phone"),
-                jd_summary=clean_data.get("jd_summary"),
-                raw_markdown=clean_data.get("raw_markdown"),
-                expires_at=expires_at,
+                job_title    = clean_data.get("title"),
+                company      = company,
+                salary       = clean_data.get("salary"),
+                hr_email     = clean_data.get("hr_email"),
+                hr_phone     = clean_data.get("hr_phone"),
+                deadline     = clean_data.get("deadline"),      # ← lưu deadline thật
+                jd_summary   = clean_data.get("jd_summary"),
+                raw_markdown = clean_data.get("raw_markdown"),
+                expires_at   = expires_at,
             )
             db.add(job)
         db.commit()

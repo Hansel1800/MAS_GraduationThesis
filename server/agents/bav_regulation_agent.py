@@ -104,7 +104,8 @@ SYSTEM_PROMPT = """Bạn là trợ lý giải đáp quy chế, sự kiện, họ
 **Quy tắc trả lời:**
 1. Trả lời bằng tiếng Việt, thân thiện, format Markdown rõ ràng, in đậm thông tin quan trọng.
 2. LUÔN trích dẫn nguồn nếu có (từ `search_regulation`).
-3. Không suy đoán quy chế.
+3. Dựa chính xác vào nội dung RAG, TUYỆT ĐỐI không tự bịa đặt số liệu hoặc quy chế.
+4. LUÔN chú ý hiểu theo nghĩa tương đương (Ví dụ: "chuẩn đầu ra ngoại ngữ" chính là "yêu cầu năng lực ngôn ngữ Anh / chuẩn Tiếng Anh"). Hãy linh hoạt tổng hợp nếu trong RAG có các thông tin đồng nghĩa.
 """
 
 from server.agents.tools.regulation_tools import (
@@ -135,7 +136,12 @@ TOOLS = [
 # =====================================================
 # NODES
 # =====================================================
-def agent_node(state: RegulationState) -> dict:
+def agent_node_sync(state: RegulationState) -> dict:
+    pass
+
+from langchain_core.runnables import RunnableConfig
+
+async def agent_node(state: RegulationState, config: RunnableConfig) -> dict:
     logger.info(f"[Agent] Xử lý {len(state['messages'])} messages")
     
     llm = ChatOpenAI(
@@ -149,7 +155,7 @@ def agent_node(state: RegulationState) -> dict:
     system_msg = SystemMessage(content=SYSTEM_PROMPT)
     messages = [msg for msg in state["messages"] if not isinstance(msg, SystemMessage)]
     
-    response = llm_with_tools.invoke([system_msg] + list(messages))
+    response = await llm_with_tools.ainvoke([system_msg] + list(messages), config)
     logger.info(f"[Agent] Response: {'tool_calls' if response.tool_calls else 'direct'}")
     return {"messages": [response]}
 
@@ -240,3 +246,67 @@ async def chat_with_regulation_agent(query: str, chat_history: list[dict] = None
         "sources": result.get("sources", []),
         "tool_calls": tool_calls_log,
     }
+
+# =====================================================
+# STREAMING — Token-by-token streaming qua SSE
+# =====================================================
+async def stream_regulation_agent(query: str, chat_history: list[dict] = None):
+    logger.info(f"[Stream] Nhận câu hỏi: '{query[:100]}'")
+    
+    messages = []
+    if chat_history:
+        for msg in chat_history:
+            if msg["role"] == "user":
+                messages.append(HumanMessage(content=msg["content"]))
+            elif msg["role"] == "assistant":
+                messages.append(AIMessage(content=msg["content"]))
+    
+    messages.append(HumanMessage(content=query))
+    initial_state: RegulationState = {"messages": messages, "sources": []}
+    
+    graph = get_regulation_graph()
+    tool_calls_log = []
+    sources = []
+    
+    async for event in graph.astream_events(initial_state, version="v2"):
+        kind = event["event"]
+        
+        if kind == "on_chat_model_stream":
+            chunk = event["data"]["chunk"]
+            if hasattr(chunk, "content") and chunk.content:
+                yield {"type": "token", "content": chunk.content}
+                
+        elif kind == "on_tool_start":
+            tool_name = event.get("name", "unknown")
+            tool_input = event["data"].get("input", {})
+            yield {
+                "type": "tool_start",
+                "tool": tool_name,
+                "args": {k: str(v)[:100] for k, v in tool_input.items()} if isinstance(tool_input, dict) else {}
+            }
+            tool_calls_log.append({
+                "tool": tool_name,
+                "args": {k: str(v)[:100] for k, v in tool_input.items()} if isinstance(tool_input, dict) else {}
+            })
+            
+        elif kind == "on_tool_end":
+            tool_name = event.get("name", "unknown")
+            output = event["data"].get("output", "")
+            output_str = str(output)[:500] if output else ""
+            yield {
+                "type": "tool_end",
+                "tool": tool_name,
+                "output_preview": output_str[:200]
+            }
+
+    try:
+        result = await graph.ainvoke(initial_state)
+        sources = result.get("sources", [])
+    except Exception:
+        pass
+
+    if sources:
+        yield {"type": "sources", "sources": sources}
+
+    yield {"type": "done", "tool_calls": tool_calls_log}
+    logger.info(f"[Stream] Hoàn tất | Tools: {len(tool_calls_log)} | Sources: {len(sources)}")

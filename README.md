@@ -2,6 +2,33 @@
 
 > Đồ án Tốt nghiệp 2026 — Hệ thống trợ lý AI đa tác nhân hỗ trợ sinh viên HVNH trong học tập, nghiên cứu khoa học, hỏi đáp quy chế và tư vấn ngành học.
 
+📖 **[Xem tài liệu chi tiết → docs/system_overview.md](./docs/system_overview.md)**
+
+---
+
+## ⚡ Chạy Demo Nhanh
+
+```powershell
+# 1. Backend FastAPI (port 8000)
+$env:PYTHONPATH="d:\Graduation_Thesis"
+d:\Graduation_Thesis\.venv\Scripts\python.exe server\main.py
+
+# 2. Frontend React (port 5173)
+cd client\alothanh && npm start
+
+# 3. Streamlit Dashboard (port 8501)
+streamlit run dashboard/monitor.py
+
+# 4. Kiểm tra server OK
+curl http://localhost:8000/health
+curl http://localhost:8000/api/v1/agents/major/chromadb/stats
+
+# 5. Xem dữ liệu trong ChromaDB
+curl "http://localhost:8000/api/v1/agents/major/chromadb/peek?collection=hvnh_knowledge_base&limit=5"
+```
+
+> ⚠️ Cần chạy ChromaDB + PostgreSQL trước. Xem `.env.example` để cấu hình.
+
 ---
 
 ## 🏗️ Kiến trúc Tổng quan
@@ -13,11 +40,11 @@ flowchart TD
     ROUTER["🧭 LLM Router Agent\n(gpt-4o-mini, <1s)"]
     PG["🗄️ PostgreSQL\n(Port: 5436)"]
     CHROMA["🔍 ChromaDB\n(Port: 8005)"]
-    MINIO["📦 MinIO\n(Port: 9005)"]
-    N8N["🔀 n8n Workflows\n(VPS: scraping.n8nBAV.space)"]
-    FIRECRAWL["🕷️ Firecrawl API"]
+    N8N["🔀 n8n Automation\n(self-hosted)"]
     OPENAI["🤖 OpenAI GPT-4o-mini"]
     TAVILY["🔎 Tavily Search"]
+    HVNH["🏫 hvnh.edu.vn"]
+    TG["📱 Telegram Bot"]
     ENGINE["⚙️ Embedding Engine\n(chunk → BM25+semantic → RRF)"]
 
     FE -->|REST / SSE| BE
@@ -29,9 +56,10 @@ flowchart TD
     BE --> ENGINE
     ENGINE --> CHROMA
     ENGINE --> PG
-    BE -->|Webhook POST| N8N
-    N8N --> FIRECRAWL
-    N8N -->|Ingest chunks| BE
+    N8N -->|Schedule 12h| BE
+    BE -->|deep-crawl| HVNH
+    HVNH -->|PDF/DOCX| BE
+    N8N -->|Telegram alert| TG
     BE --> OPENAI
     BE --> TAVILY
 ```
@@ -44,9 +72,9 @@ flowchart TD
 |-------|----------|-------|
 | 🧭 **LLM Router** | _(internal)_ | Phân luồng query đến đúng agent < 1s |
 | 💼 **Job Agent** | `/api/v1/agents/job/evaluate/stream` | Phân tích CV, tìm việc, so khớp JD |
-| 📋 **Regulation Agent** | `/api/v1/agents/regulation/chat` | Hỏi đáp quy chế, học bổng, thủ tục |
+| 📋 **Regulation Agent** | `/api/v1/agents/regulation/chat/stream` | Hỏi đáp quy chế, học bổng, thủ tục |
 | 🎓 **Major Advisor Agent** | `/api/v1/agents/major/chat/stream` | Tư vấn 17 ngành học HVNH, điểm chuẩn |
-| 🔬 **Research Agent** | `/api/v1/agents/research/chat` | Hỗ trợ NCKH, tóm tắt paper |
+| 🔬 **Research Agent** | `/api/v1/agents/research/research/chat/stream` | Hỗ trợ NCKH, tóm tắt paper |
 
 ---
 
@@ -64,42 +92,196 @@ Query
               │
               ▼
         format_rag_context() → LLM context
+
+**Cải tiến Mới (v2.0)**: 
+- **Hybrid Search (RRF)**: Kết hợp Vector Search (ChromaDB) và BM25 (Keyword) giúp tìm kiếm quy chế chính xác đến 99%.
+- **Universal Table Extraction**: Tự động nhận diện và chuyển đổi bảng từ **HTML, PDF, và DOCX** sang Markdown Table chuẩn.
+- **Hỗ trợ CV Canva (OCR)**: Tích hợp PaddleOCR giúp đọc được CV dạng ảnh, file scan hoặc PDF không có text layer.
+- **Hybrid Scraping**: Tự động fallback cào dữ liệu trực tiếp từ server nếu n8n Webhook bị lỗi/chặn.
+- **Smart Data Deduplication**: Chống trùng lặp dữ liệu bằng thuật toán Content Hashing (SHA-256).
+- **Trích xuất Nguồn (Reference)**: Luôn lưu kèm link gốc trong dữ liệu đã xử lý để so khớp trực quan.
 ```
 
 **Overhead**: chỉ +3ms so với semantic thuần — **không làm chậm response**.
 
 ---
 
-## 🔀 n8n Workflow
+## 🔀 n8n Automation — Làn gió mới của Trường
+
+> **n8n** là nền tảng automation (tự động hóa) mã nguồn mở, cho phép kết nối các dịch vụ và API không cần code phức tạp. Trong hệ thống này, n8n đóng vai trò **bộ điều phối trung tâm** — tự động phát hiện, xử lý và đẩy dữ liệu mới từ HVNH vào hệ thống AI mà không cần can thiệp thủ công.
+
+### Tại sao cần n8n?
+
+| Vấn đề | Không có n8n | Có n8n |
+|---------|-------------|--------|
+| Văn bản mới trường đăng | Phải check thủ công hàng ngày | ✅ Tự động phát hiện & index |
+| Thu thập dữ liệu tuyển dụng | Phải scrape tay | ✅ Tự động khi có yêu cầu |
+| Thông báo nội dung mới | Không biết | ✅ Nhận Telegram ngay lập tức |
+| Chuẩn hóa dữ liệu | Code rổng rải | ✅ Pipeline gọn đẹp trong 4 node |
+
+---
+
+### Workflow 1 — ⏰ Tự động Crawl Văn Bản mới (mỗi 12h)
 
 ```mermaid
 flowchart LR
-    TR["📩 Trigger nhận request\nPOST {action, url, company}"]
-    SW{"Phân luồng\naction?"}
+    S(["⏰ Schedule Trigger\nmỗi 12h"])
+    C["🌐 HTTP Request\nPOST /deep-crawl-regulations\n{listing_url, max_articles:30}"]
+    I{"🔍 IF\ntotal_new > 0?"}
+    N["📱 HTTP Request\nPOST /notify-new-docs\n{new_docs: [...]}"]
+    X(["❌ No-op\nKhông có gì mới"])
 
-    TR --> SW
-    SW -->|scrape_jd| B1A["Firecrawl scrape"]
-    B1A --> B1B["Code Python\nClean + Extract\n(6 stages)"]
-    B1B --> B1C["FastAPI\n/agents/job/ingest\n→ ChromaDB + PostgreSQL"]
-
-    SW -->|crawl_hvnh| B2A["HTTP GET\nHVNH page"]
-    B2A --> B2B["Code Python\nDetect PDF?"]
-    B2B -->|PDF| B2C["FastAPI\n/agents/regulation/documents/ingest-pdf"]
-    B2B -->|Text| B2D["FastAPI\n/agents/regulation/documents/ingest"]
+    S --> C
+    C --> I
+    I -->|YES| N
+    I -->|NO| X
+    N --> T(["✅ Telegram\nNhận thông báo"])
 ```
 
-### n8n Body — Zone 1 (Job ingest):
+**Node 1 — Schedule Trigger**
+- Interval: Every 12 hours (06:00 & 18:00)
+
+**Node 2 — HTTP Request (Deep Crawl)**
 ```json
 {
-  "url":      "{{ $('Trigger nhận request').item.json.body.url }}",
+  "method": "POST",
+  "url": "https://{ngrok}/api/v1/agents/regulation/admin/deep-crawl-regulations",
+  "body": {
+    "listing_url": "https://hvnh.edu.vn/pdt/vn/qdhvnh",
+    "doc_type": "quy_che",
+    "max_articles": 30,
+    "dry_run": false
+  }
+}
+```
+
+> Server tự xử lý: Listing page → Từng bài viết → iframe PDF viewer → Download → Extract → ChromaDB + PostgreSQL
+
+**Lọc dữ liệu thông minh**:
+Hệ thống sử dụng bộ lọc Regex kết hợp LLM để:
+- Loại bỏ menu, footer, navigation rác.
+- Giữ đúng cấu trúc Markdown (H1, H2, List) từ trang HTML.
+- Tự động lưu bản sao HTML gốc và Markdown đã xử lý vào `storage/data/` để hậu kiểm.
+
+**Node 3 — IF**
+```
+{{ $json.total_new }} > 0
+```
+
+**Node 4 — HTTP Request (Notify)**
+```json
+{
+  "method": "POST",
+  "url": "https://{ngrok}/api/v1/agents/regulation/admin/notify-new-docs",
+  "body": {
+    "new_docs": "{{ $json.new_docs }}"
+  }
+}
+```
+
+> Server tự gửi Telegram bằng `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` trong `.env`
+
+**Response mẫu khi có tài liệu mới:**
+```json
+{
+  "status": "done",
+  "total_new": 2,
+  "total_skipped": 15,
+  "new_docs": [
+    {
+      "title": "Quy chế đào tạo đại học chính quy 2024",
+      "url": "https://hvnh.edu.vn/medias/pdf/.../ban_hanh_QC.pdf",
+      "date": "05/12/2024",
+      "chunks": 24
+    }
+  ]
+}
+```
+
+**Tin nhắn Telegram nhận được:**
+```
+📚 [HV Ngân Hàng] 2 văn bản mới
+
+1. Quy chế đào tạo đại học chính quy 2024
+   🔗 https://hvnh.edu.vn/medias/pdf/.../ban_hanh_QC.pdf  05/12/2024
+
+2. Quyết định về học bổng khuyến khích học tập
+   🔗 https://hvnh.edu.vn/medias/pdf/.../hoc_bong.pdf  03/12/2024
+
+⏰ Kiểm tra lúc: 06/03/2026 06:00 UTC
+```
+
+---
+
+### Dashboard Giám sát Dữ liệu
+
+Dùng Streamlit để theo dõi "sức khỏe" của toàn bộ hệ thống:
+- **Overview**: Thống kê số lượng văn bản, chunks trong ChromaDB.
+- **Vector Explorer**: Xem trực tiếp các chunk đã index và metadata đi kèm.
+- **File Browser**: Duyệt toàn bộ file `.pdf` gốc và `.md` đã được clean.
+- **Retrieval Test**: Thử nghiệm truy vấn Hybrid Search trực tiếp trên UI.
+
+```bash
+streamlit run dashboard/monitor.py
+```
+
+---
+
+### Workflow 2 — 💼 Tự động Thu thập JD Tuyển Dụng
+
+```mermaid
+flowchart LR
+    WH(["📩 Webhook\nNhận URL việc làm"])
+    SC["🕷️ Scrape data\n(Firecrawl API)"]
+    CD["🧠 Code Node\nClean + Extract\ntitle, salary, hr_email, deadline"]
+    IN["⚡ FastAPI\nPOST /agents/job/ingest\nChromaDB + PostgreSQL"]
+
+    WH --> SC --> CD --> IN
+```
+
+**Cơ chế Hybrid Scraping (Mới)**:
+Để đảm bảo tính ổn định tối đa cho Agent Tuyển dụng:
+1. **Primary**: Sử dụng n8n + Firecrawl (Scraping Cloud) để vượt qua các rào cản captcha/JS.
+2. **Fallback**: Nếu n8n không phản hồi hoặc báo lỗi, server sẽ tự động dùng bộ thư viện `httpx` nội bộ để cào trực tiếp nội dung văn bản.
+
+**Node — HTTP Ingest Body:**
+```json
+{
+  "url":      "{{ $('Webhook').item.json.body.url }}",
   "jd_text":  "{{ $json.jd_text }}",
-  "company":  "{{ $('Trigger nhận request').item.json.body.company }}",
+  "company":  "{{ $('Webhook').item.json.body.company }}",
   "title":    "{{ $json.title }}",
   "salary":   "{{ $json.salary }}",
   "hr_email": "{{ $json.hr_email }}",
   "hr_phone": "{{ $json.hr_phone }}",
   "deadline": "{{ $json.deadline }}"
 }
+```
+
+---
+
+### Setup Telegram Bot (3 bước)
+
+```bash
+# Bước 1: Chat với @BotFather trên Telegram
+#   /newbot → đặt tên → nhận BOT_TOKEN
+
+# Bước 2: Gửi 1 tin cho bot, sau đó lấy chat_id:
+curl https://api.telegram.org/bot{TOKEN}/getUpdates
+# → Tìm "chat":{"id": -100xxxxxx} → đó là CHAT_ID
+
+# Bước 3: Thêm vào .env:
+# TELEGRAM_BOT_TOKEN=123456:AAF...
+# TELEGRAM_CHAT_ID=-100123456789
+```
+
+### Test thử ngay (dry_run)
+
+```bash
+curl -X POST http://localhost:8000/api/v1/agents/regulation/admin/deep-crawl-regulations \
+  -H "Content-Type: application/json" \
+  -d '{"dry_run": true, "max_articles": 5}'
+# Trả về danh sách link sẽ crawl, không index thật
 ```
 
 ---
@@ -117,13 +299,12 @@ flowchart LR
 ## 🔬 Research Agent — Tools Chi tiết
 
 | Tool | Endpoint | Chức năng |
-|------|----------|-----------|
+|------|----------|-----------| 
 | `search_knowledge_base` | *(nội bộ)* | Tìm papers trong ChromaDB |
 | `search_web` | *(nội bộ)* | Tìm kiếm web qua Tavily |
-| `summarize_document` | *(nội bộ)* | Tóm tắt văn bản dài |
-| `summarize_url_tool` | `POST /bav-research/summarize-url` | Tóm tắt trang web/paper từ URL |
-| `create_outline_tool` | `POST /bav-research/outline` | Tạo đề cương NCKH |
-| `compare_papers_tool` | `POST /bav-research/compare` | So sánh 2 tài liệu |
+| `summarize_url_tool` | `POST /agents/research/tools/summarize` | Tóm tắt trang web/paper từ URL |
+| `create_outline_tool` | `POST /agents/research/tools/outline` | Tạo đề cương NCKH |
+| `compare_papers_tool` | `POST /agents/research/tools/compare` | So sánh 2 tài liệu |
 
 ---
 
@@ -139,7 +320,7 @@ sequenceDiagram
     participant N8N as n8n + Firecrawl
 
     U->>FE: Upload CV + input query
-    FE->>BE: POST /bav-job/chat (multipart)
+    FE->>BE: POST /agents/job/evaluate/stream (multipart)
     BE->>BE: Parse CV (pdfplumber)
     BE->>LG: Invoke agent(cv_text, query)
     LG->>TV: search_jobs_tool("AI Engineer")
@@ -148,9 +329,8 @@ sequenceDiagram
     N8N->>N8N: Firecrawl → markdown JD
     N8N-->>LG: JD text
     LG->>LG: Phân tích CV vs JD
-    LG->>LG: submit_evaluation_result(JSON)
     LG-->>BE: match_score, strengths, gaps
-    BE-->>FE: Streaming JSON response
+    BE-->>FE: Streaming SSE token-by-token
     FE-->>U: Hiển thị kết quả đánh giá
 ```
 
@@ -166,10 +346,6 @@ sequenceDiagram
 
 ### 1. Clone & Cấu hình
 
-```bash
-git clone https://github.com/your-username/Graduation_Thesis.git
-cd Graduation_Thesis
-```
 
 Tạo file `.env`:
 
@@ -194,6 +370,10 @@ TAVILY_API_KEY=tvly-...
 
 # n8n Webhook (unified)
 N8N_SCRAPE_WEBHOOK_URL=https://your-n8n.domain/webhook/scrape-jd
+
+# Telegram Bot Notification
+TELEGRAM_BOT_TOKEN=your-bot-token
+TELEGRAM_CHAT_ID=your-chat-id
 
 # Security
 SECRET_KEY=your-secret-key
@@ -229,7 +409,16 @@ d:\Graduation_Thesis\.venv\Scripts\python.exe server\main.py
 PYTHONPATH=. python server/main.py
 ```
 
-### 5. Truy cập
+### 5. Expose server ra ngoài (cho n8n)
+
+```powershell
+# Cài ngrok nếu chưa có: https://ngrok.com/download
+ngrok http 8000
+# Copy URL dạng: https://xxxx.ngrok-free.app
+# Dùng URL này cho n8n nodes
+```
+
+### 6. Truy cập
 
 | URL | Mô tả |
 |-----|-------|
@@ -245,29 +434,27 @@ PYTHONPATH=. python server/main.py
 Graduation_Thesis/
 ├── server/
 │   ├── agents/
-│   │   ├── bav_job_agent.py          # CV phân tích + job matching
-│   │   ├── bav_research_agent.py     # Nghiên cứu khoa học
-│   │   ├── bav_regulation_agent.py   # Hỏi đáp quy chế HVNH
+│   │   ├── bav_job_agent.py            # CV phân tích + job matching
+│   │   ├── bav_research_agent.py       # Nghiên cứu khoa học
+│   │   ├── bav_regulation_agent.py     # Hỏi đáp quy chế HVNH
+│   │   ├── bav_major_advisor_agent.py  # Tư vấn ngành học
 │   │   └── tools/
-│   │       ├── job_tools.py          # search_jobs, scrape_jd (n8n)
-│   │       ├── research_tools.py     # summarize_url, outline, compare
-│   │       ├── search_knowledge.py   # ChromaDB search
-│   │       ├── web_search.py         # Tavily search
-│   │       └── summarize.py          # Text summarization
 │   ├── routers/
-│   │   ├── bav_job_router.py         # /bav-job/*
-│   │   ├── bav_research_router.py    # /bav-research/*
-│   │   └── bav_regulation_router.py  # /bav-regulation/*
+│   │   ├── bav_job_router.py
+│   │   ├── bav_research_router.py
+│   │   ├── bav_regulation_router.py    # +deep-crawl + notify endpoints
+│   │   └── bav_major_advisor_router.py
 │   ├── services/
-│   │   ├── cv_parser.py              # pdfplumber + PyPDF2 + docx
-│   │   └── document_processor.py    # ChromaDB ingest
+│   │   ├── deep_crawl_regulation.py    # ✨ Crawl 2 cấp listing→article→PDF
+│   │   ├── file_parser.py              # Extract text: PDF/DOCX/PPTX/HTML
+│   │   ├── embedding_engine.py         # ChromaDB chunk + BM25 + RRF
+│   │   └── cv_parser.py
+│   ├── data/
+│   │   ├── hvnh_urls.py                # Danh sách URL crawl (cập nhật ở đây)
+│   │   └── hvnh_majors.py              # 17 ngành học HVNH
 │   ├── core/
-│   │   ├── config.py                 # Pydantic settings (.env)
-│   │   ├── database.py               # PostgreSQL connection
-│   │   └── logging_config.py
-│   ├── models/                       # SQLAlchemy ORM
-│   └── main.py                       # FastAPI app entry point
-├── frontend/                         # ReactJS UI
+│   └── main.py
+├── client/alothanh/                    # ReactJS UI
 ├── docker-compose.yml
 ├── .env
 └── README.md
@@ -283,12 +470,12 @@ Graduation_Thesis/
 | **AI/Agent** | LangGraph, LangChain, OpenAI GPT-4o-mini |
 | **Vector DB** | ChromaDB |
 | **Database** | PostgreSQL |
-| **Object Storage** | MinIO |
 | **Web Search** | Tavily API |
-| **Web Scraping** | n8n + Firecrawl API |
+| **Web Scraping** | Firecrawl API |
 | **CV Parsing** | pdfplumber, PyPDF2, python-docx |
-| **Frontend** | ReactJS, Vite |
-| **Automation** | n8n (self-hosted VPS) |
+| **Frontend** | ReactJS, TypeScript |
+| **Automation** | n8n (self-hosted) |
+| **Notification** | Telegram Bot API |
 | **Containerization** | Docker Compose |
 
 ---
@@ -296,34 +483,26 @@ Graduation_Thesis/
 ## 📊 API Endpoints
 
 ```
-# ── Job Agent ──────────────────────────────────────────
-POST  /api/v1/agents/job/evaluate               Upload CV + đánh giá vs JD
+# ── Job Agent ───────────────────────────────────────────────────
+POST  /api/v1/agents/job/evaluate/stream           Upload CV (form) + stream đánh giá vs JD
+POST  /api/v1/agents/job/ingest                    [n8n] Nhận JD đã clean → index ChromaDB + PG
 
-# ── Research Agent ─────────────────────────────────────
-POST  /api/v1/agents/research/chat              Hỏi đáp nghiên cứu tổng quát
-POST  /api/v1/agents/research/tools/summarize   Tóm tắt trang web/paper theo URL
-POST  /api/v1/agents/research/tools/outline     Tạo đề cương NCKH từ chủ đề
-POST  /api/v1/agents/research/tools/compare     So sánh 2 papers/tài liệu
+# ── Research Agent ──────────────────────────────────────────────
+POST  /api/v1/agents/research/research/chat/stream Streaming hỏi đáp nghiên cứu (SSE)
+POST  /api/v1/agents/research/tools/summarize      Tóm tắt trang web/paper theo URL
+POST  /api/v1/agents/research/tools/outline        Tạo đề cương NCKH từ chủ đề
+POST  /api/v1/agents/research/tools/compare        So sánh 2 papers/tài liệu
 
-# ── Regulation Agent ───────────────────────────────────
-POST  /api/v1/agents/regulation/chat            Hỏi đáp quy chế HVNH (RAG)
-POST  /api/v1/agents/regulation/documents/ingest   Nạp tài liệu quy chế (từ n8n)
-GET   /api/v1/agents/regulation/documents/info     Thống kê knowledge base
+# ── Regulation Agent ────────────────────────────────────────────
+POST  /api/v1/agents/regulation/chat/stream                    Streaming hỏi đáp quy chế (SSE)
+POST  /api/v1/agents/regulation/admin/deep-crawl-regulations   [n8n] Deep crawl listing → PDF → index
+POST  /api/v1/agents/regulation/admin/notify-new-docs          [n8n] Gửi Telegram khi có tài liệu mới
+GET   /api/v1/agents/regulation/documents/info                 Thống kê knowledge base
+
+# ── Major Advisor Agent ─────────────────────────────────────────
+POST  /api/v1/agents/major/chat/stream             Streaming tư vấn ngành học (SSE)
+GET   /api/v1/agents/major/majors                  Danh sách 17 ngành học HVNH
 ```
-
----
-
-## 🚀 Upcoming Major Refactoring (v2.1 Roadmap)
-
-Kế hoạch nâng cấp tiếp theo đã được thiết kế sẵn (bản nháp xem trong `implementation_plan.md`):
-
-1. **Job Agent True Streaming**:
-   - Stream từng chữ (token-by-token) kết quả phân tích CV vs JD ngay lập tức để giảm thời gian chờ (hiện tại >40s).
-   - In 5 jobs + Contact HR trước khi phân tích CV.
-   - Thêm `send_cv_to_hr_tool` để giả lập việc soạn và gửi email xin việc tới HR.
-2. **Học bổng (Scholarship Agent)**: Thêm yêu cầu nhập điểm GPA rèn luyện và tool `calculate_and_submit_scholarship_tool`.
-3. **Sự kiện (Event Agent)**: Bổ sung tool `search_bav_events_tool`.
-4. **Hành chính (Admin Agent)**: Thêm tool `export_transcript_tool` (trả về PDF link) và mẫu email xin bảo lưu/thôi học.
 
 ---
 

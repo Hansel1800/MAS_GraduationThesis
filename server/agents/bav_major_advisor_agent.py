@@ -186,11 +186,14 @@ class MajorAdvisorState(TypedDict):
     major_code: str     # major code từ router, có thể rỗng
 
 
-def create_major_agent_node(state: MajorAdvisorState) -> dict:
+from langchain_core.runnables import RunnableConfig
+
+async def create_major_agent_node(state: MajorAdvisorState, config: RunnableConfig) -> dict:
     llm = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.3,
         max_tokens=2000,
+        streaming=True,
         api_key=settings.OPENAI_API_KEY,
     ).bind_tools(MAJOR_TOOLS)
     
@@ -205,7 +208,7 @@ def create_major_agent_node(state: MajorAdvisorState) -> dict:
     sys_msg = SystemMessage(content=MAJOR_SYSTEM_PROMPT.format(major_context=major_context))
     messages = [m for m in state["messages"] if not isinstance(m, SystemMessage)]
     
-    response = llm.invoke([sys_msg] + list(messages))
+    response = await llm.ainvoke([sys_msg] + list(messages), config)
     return {"messages": [response]}
 
 

@@ -16,6 +16,8 @@ class Document(Base):
     doc_type = Column(String(100))               # pdf, web_page, article, regulation
     source_url = Column(Text)                    # Original URL
     minio_path = Column(Text)                    # Path in MinIO object storage
+    raw_file_path = Column(Text)                 # Path to raw file on disk
+    processed_file_path = Column(Text)           # Path to processed MD on disk
 
     # Metadata
     author = Column(String(255))

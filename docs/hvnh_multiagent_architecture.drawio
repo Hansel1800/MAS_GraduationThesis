@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" version="21.0.0">
+  <diagram name="HVNH Multi-Agent System" id="hvnh-langgraph">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- TITLE -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="title" value="HVNH Multi-Agent AI System — LangGraph Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#1a1a2e;" vertex="1" parent="1">
+          <mxGeometry x="337" y="20" width="980" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- USER + CLIENT LAYER -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_client" value="Client Layer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="220" height="340" as="geometry" />
+        </mxCell>
+
+        <mxCell id="user" value="👤 Sinh viên HVNH" style="shape=mxgraph.general.person_simple;fillColor=#0050ef;strokeColor=#001DBC;fontColor=#ffffff;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="130" y="110" width="70" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client_ui" value="🖥️ ReactJS Client&#xa;(ChatGPT-like UI)&#xa;&#xa;• Sidebar: chọn Agent&#xa;• SSE Stream rendering&#xa;• Token-by-token display&#xa;• Source links panel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a5f;strokeColor=#0050ef;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="220" width="180" height="160" as="geometry" />
+        </mxCell>
+
+        <!-- User → Client arrow -->
+        <mxCell id="e_user_client" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="user" target="client_ui" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- FASTAPI GATEWAY -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="fastapi" value="⚡ FastAPI Gateway&#xa;(Port: 8000)&#xa;&#xa;• REST + SSE endpoints&#xa;• CORS + Auth&#xa;• Request routing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#00897b;strokeColor=#004d40;fontColor=#ffffff;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="140" width="180" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Client → FastAPI -->
+        <mxCell id="e_client_api" value="POST + SSE&#xa;stream" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=2;fontSize=10;" edge="1" source="client_ui" target="fastapi" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- LANGGRAPH ROUTER AGENT -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="router" value="🧭 LLM Router Agent&#xa;(LangGraph StateGraph)&#xa;&#xa;• GPT-4o-mini classify&#xa;• Intent detection &lt; 1s&#xa;• Route to specialist" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ff6d00;strokeColor=#e65100;fontColor=#ffffff;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="110" width="220" height="180" as="geometry" />
+        </mxCell>
+
+        <!-- FastAPI → Router -->
+        <mxCell id="e_api_router" value="invoke(query)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=2;fontSize=10;" edge="1" source="fastapi" target="router" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- AGENT 1: REGULATION -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_reg" value="📋 Regulation Agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#7b1fa2;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="940" y="60" width="240" height="250" as="geometry" />
+        </mxCell>
+
+        <mxCell id="reg_agent" value="LangGraph ReAct&#xa;Regulation Agent&#xa;&#xa;State: messages, context&#xa;Node: retrieve → generate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7b1fa2;strokeColor=#4a148c;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="955" y="85" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="reg_tool" value="🔧 Tools&#xa;• search_regulation_kb()&#xa;• BM25 + Semantic + RRF&#xa;• ChromaDB vector search" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ce93d8;strokeColor=#7b1fa2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="955" y="190" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Router → Regulation -->
+        <mxCell id="e_router_reg" value="regulation / hoc_bong" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.2;entryX=0;entryY=0.3;fontStyle=2;fontSize=9;" edge="1" source="router" target="reg_agent" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- AGENT 2: RESEARCH -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_res" value="🔬 Research Agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="940" y="330" width="240" height="250" as="geometry" />
+        </mxCell>
+
+        <mxCell id="res_agent" value="LangGraph ReAct&#xa;Research Agent&#xa;&#xa;State: messages, papers&#xa;Node: plan → search → write" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2e7d32;strokeColor=#1b5e20;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="955" y="355" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="res_tool" value="🔧 Tools&#xa;• search_web (Tavily)&#xa;• search_knowledge_base()&#xa;• summarize_url_tool()&#xa;• create_outline_tool()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#a5d6a7;strokeColor=#2e7d32;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="955" y="460" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Router → Research -->
+        <mxCell id="e_router_res" value="nghien_cuu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.45;entryX=0;entryY=0.3;fontStyle=2;fontSize=9;" edge="1" source="router" target="res_agent" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- AGENT 3: JOB -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_job" value="💼 Job Agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e65100;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="940" y="600" width="240" height="250" as="geometry" />
+        </mxCell>
+
+        <mxCell id="job_agent" value="LangGraph ReAct&#xa;Job Agent&#xa;&#xa;State: cv_text, jd_list&#xa;Node: parse → match → eval" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e65100;strokeColor=#bf360c;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="955" y="625" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="job_tool" value="🔧 Tools&#xa;• parse_cv (PaddleOCR)&#xa;• search_jobs (Tavily)&#xa;• scrape_jd (n8n+Firecrawl)&#xa;• evaluate_cv_vs_jd()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcc80;strokeColor=#e65100;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="955" y="730" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Router → Job -->
+        <mxCell id="e_router_job" value="tuyen_dung" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.7;entryX=0;entryY=0.3;fontStyle=2;fontSize=9;" edge="1" source="router" target="job_agent" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- AGENT 4: MAJOR ADVISOR -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_maj" value="🎓 Major Advisor Agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="940" y="870" width="240" height="230" as="geometry" />
+        </mxCell>
+
+        <mxCell id="maj_agent" value="LangGraph ReAct&#xa;Major Advisor Agent&#xa;&#xa;State: messages, major&#xa;Node: identify → advise" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1565c0;strokeColor=#0d47a1;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="955" y="895" width="200" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="maj_tool" value="🔧 Tools&#xa;• search_major_info()&#xa;• get_admission_score()&#xa;• 17 ngành HVNH DB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#90caf9;strokeColor=#1565c0;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="955" y="1000" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Router → Major -->
+        <mxCell id="e_router_maj" value="tu_van_nganh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.9;entryX=0;entryY=0.3;fontStyle=2;fontSize=9;" edge="1" source="router" target="maj_agent" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- LLM (shared) -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="llm" value="🤖 OpenAI GPT-4o-mini&#xa;(Shared LLM)&#xa;&#xa;• Router classify&#xa;• Agent reasoning&#xa;• Answer generation" style="ellipse;whiteSpace=wrap;html=1;fillColor=#37474f;strokeColor=#263238;fontColor=#ffffff;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="430" width="200" height="160" as="geometry" />
+        </mxCell>
+
+        <!-- All agents → LLM -->
+        <mxCell id="e_reg_llm" style="edgeStyle=orthogonalEdgeStyle;dashed=1;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" edge="1" source="reg_agent" target="llm" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_res_llm" style="edgeStyle=orthogonalEdgeStyle;dashed=1;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.4;" edge="1" source="res_agent" target="llm" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_job_llm" style="edgeStyle=orthogonalEdgeStyle;dashed=1;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.65;" edge="1" source="job_agent" target="llm" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_maj_llm" style="edgeStyle=orthogonalEdgeStyle;dashed=1;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.85;" edge="1" source="maj_agent" target="llm" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- SSE RESPONSE back to Client -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="sse" value="📡 SSE Stream&#xa;token-by-token" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#4caf50;strokeColor=#388e3c;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="370" y="350" width="150" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_api_sse" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;" edge="1" source="fastapi" target="sse" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sse_client" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.7;" edge="1" source="sse" target="client_ui" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- STORAGE LAYER -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_storage" value="💾 Storage Layer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=#9e9e9e;fontSize=11;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="337" y="460" width="520" height="160" as="geometry" />
+        </mxCell>
+
+        <mxCell id="chromadb" value="🔍 ChromaDB&#xa;(Vector Store)&#xa;&#xa;• hvnh_knowledge_base&#xa;• hvnh_majors&#xa;• job_jd_cache" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e88e5;strokeColor=#1565c0;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="355" y="490" width="145" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="postgres" value="🗄️ PostgreSQL&#xa;(Metadata)&#xa;&#xa;• Documents table&#xa;• source_url dedup&#xa;• chunk_count stats" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#5c6bc0;strokeColor=#3949ab;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="515" y="490" width="145" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="minio" value="📦 MinIO&#xa;(File Storage)&#xa;&#xa;• CV uploads&#xa;• PDF cache" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#78909c;strokeColor=#546e7a;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="675" y="490" width="165" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- ══════════════════════════════════════════════ -->
+        <!-- N8N LAYER (side panel) -->
+        <!-- ══════════════════════════════════════════════ -->
+        <mxCell id="bg_n8n" value="🔀 n8n Automation (Data Pipeline &amp; Notification)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#f57f17;fontSize=12;fontStyle=1;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="60" y="680" width="820" height="360" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_sched" value="⏰ Schedule Trigger&#xa;mỗi 12h" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f57f17;strokeColor=#e65100;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="720" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_reg" value="📋 HTTP Request&#xa;Crawl Quy Chế&#xa;POST /deep-crawl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffa726;strokeColor=#f57f17;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="710" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_tb" value="📢 HTTP Request&#xa;Crawl Thông Báo&#xa;POST /deep-crawl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffa726;strokeColor=#f57f17;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="800" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_hb" value="🎓 HTTP Request&#xa;Crawl Học Bổng&#xa;POST /deep-crawl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffa726;strokeColor=#f57f17;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="890" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_code" value="🧠 Code Node&#xa;Merge new_docs&#xa;từ tất cả nhánh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ff8f00;strokeColor=#e65100;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="420" y="800" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_if" value="🔍 IF Node&#xa;total_new &gt; 0?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffd54f;strokeColor=#f57f17;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="590" y="790" width="120" height="90" as="geometry" />
+        </mxCell>
+
+        <mxCell id="n8n_tg" value="📱 Telegram&#xa;Send Message&#xa;Danh sách docs mới" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#29b6f6;strokeColor=#0288d1;fontColor=#ffffff;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="750" y="800" width="110" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- n8n flow arrows -->
+        <mxCell id="e_sched_reg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" source="n8n_sched" target="n8n_reg" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sched_tb" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="n8n_sched" target="n8n_tb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_sched_hb" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.7;entryX=0;entryY=0.5;" edge="1" source="n8n_sched" target="n8n_hb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_reg_code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" edge="1" source="n8n_reg" target="n8n_code" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_tb_code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="n8n_tb" target="n8n_code" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_hb_code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.8;" edge="1" source="n8n_hb" target="n8n_code" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_code_if" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="n8n_code" target="n8n_if" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_if_tg" value="YES" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=1;fontSize=10;" edge="1" source="n8n_if" target="n8n_tg" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- n8n → Backend (crawl call) -->
+        <mxCell id="e_n8n_server" value="POST /deep-crawl-regulations" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#e65100;exitX=0.7;exitY=0;entryX=0.5;entryY=1;fontStyle=2;fontSize=9;" edge="1" source="n8n_reg" target="fastapi" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Server indexes to storage -->
+        <mxCell id="e_srv_chroma" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1e88e5;" edge="1" source="fastapi" target="chromadb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_srv_pg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#5c6bc0;" edge="1" source="fastapi" target="postgres" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Agents → Storage -->
+        <mxCell id="e_reg_stor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;" edge="1" source="reg_tool" target="chromadb" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="legend" value="⬛ Solid arrow = data flow | - - - Dashed = LLM call / tool call" style="text;html=1;strokeColor=none;fillColor=#f5f5f5;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=1;fontSize=10;fontColor=#333333;strokeColor=#cccccc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1060" width="520" height="30" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

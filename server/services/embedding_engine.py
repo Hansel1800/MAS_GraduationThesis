@@ -261,9 +261,16 @@ def get_chroma_client() -> chromadb.HttpClient:
     )
 
 def get_or_create_collection(client: chromadb.HttpClient, collection_name: str):
-    try:
+    """
+    Dùng list_collections để kiểm tra tồn tại trước khi get/create 
+    nhằm tránh lỗi KeyError: '_type' trong một số version của ChromaDB HttpClient.
+    """
+    collections = client.list_collections()
+    collection_names = [c.name for c in collections]
+    
+    if collection_name in collection_names:
         return client.get_collection(collection_name)
-    except Exception:
+    else:
         return client.create_collection(collection_name)
 
 
@@ -392,7 +399,10 @@ def ingest_text_to_collection(
     
     Dùng thống nhất ở tất cả agents: regulation, major_advisor, research, job.
     """
-    cleaned = clean_text(text)
+    # Dùng unified cleaner (Regex-based) thay vì local simplified clean_text
+    from server.services.data_cleaner import clean_text_to_markdown_regex
+    cleaned = clean_text_to_markdown_regex(text, doc_type=extra_metadata.get("doc_type", "general") if extra_metadata else "general")
+    
     if len(cleaned) < 50:
         logger.warning(f"[ingest_text] Source '{source}' quá ngắn sau clean ({len(cleaned)} chars), bỏ qua")
         return 0

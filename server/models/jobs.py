@@ -18,6 +18,7 @@ class Job(Base):
     salary = Column(String(200), nullable=True)
     hr_email = Column(String(300), nullable=True)
     hr_phone = Column(String(100), nullable=True)
+    deadline = Column(String(100), nullable=True)  # deadline thật parse từ JD (vd: "30/03/2025")
     jd_summary = Column(Text, nullable=True)   # Cleaned text ≤ 2000 chars
 
     # Raw data (for admin visibility)

@@ -1,9 +1,22 @@
-import React, { useRef, useState, DragEvent } from 'react';
+import React, { useRef, useState, DragEvent, useMemo } from 'react';
 
-export default function RecruitmentPanel() {
+interface RecruitmentPanelProps {
+    onSendCV: (file: File) => void;
+    onQuickSearch: (query: string) => void;
+}
+
+export default function RecruitmentPanel({ onSendCV, onQuickSearch }: RecruitmentPanelProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+
+    // Xử lý tạo URL Preview cho PDF
+    const filePreviewUrl = useMemo(() => {
+        if (selectedFile && selectedFile.type === 'application/pdf') {
+            return URL.createObjectURL(selectedFile);
+        }
+        return null;
+    }, [selectedFile]);
 
     const handleContainerClick = () => {
         fileInputRef.current?.click();
@@ -65,9 +78,19 @@ export default function RecruitmentPanel() {
                         />
                         {selectedFile ? (
                             <>
-                                <div className="size-14 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center mb-4 transition-all shadow-sm">
-                                    <span className="material-symbols-outlined text-3xl">check_circle</span>
-                                </div>
+                                {filePreviewUrl ? (
+                                    <div className="w-full h-40 mb-3 border border-slate-200 dark:border-slate-700 justify-center flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden relative shadow-inner">
+                                        <iframe
+                                            src={filePreviewUrl + "#toolbar=0&navpanes=0&scrollbar=0"}
+                                            className="w-[110%] h-[110%] pointer-events-none -mt-4"
+                                            title="CV Preview" />
+                                        <div className="absolute inset-0 ring-1 ring-inset ring-black/10 dark:ring-white/10 rounded-lg pointer-events-none" />
+                                    </div>
+                                ) : (
+                                    <div className="size-14 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center mb-4 transition-all shadow-sm">
+                                        <span className="material-symbols-outlined text-3xl">check_circle</span>
+                                    </div>
+                                )}
                                 <p className="text-[14px] font-semibold text-slate-700 dark:text-slate-300 mb-1 truncate w-full px-2" title={selectedFile.name}>
                                     {selectedFile.name}
                                 </p>
@@ -89,7 +112,13 @@ export default function RecruitmentPanel() {
                         )}
                     </div>
                     {selectedFile && (
-                        <button className="w-full py-2.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors flex items-center justify-center gap-2">
+                        <button
+                            className="w-full py-2.5 bg-primary text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+                            onClick={() => {
+                                onSendCV(selectedFile);
+                                setSelectedFile(null); // Clear after send
+                            }}
+                        >
                             <span className="material-symbols-outlined text-[18px]">send</span>
                             Gửi CV
                         </button>
@@ -101,15 +130,21 @@ export default function RecruitmentPanel() {
                     <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest pl-1">Tìm kiếm nhanh</h3>
 
                     <div className="flex flex-col gap-2.5">
-                        <button className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
+                        <button
+                            onClick={() => onQuickSearch("Tôi muốn tìm việc liên quan đến thực tập sinh ngân hàng")}
+                            className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
                             Thực tập sinh ngân hàng
                             <span className="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-primary transition-colors">arrow_forward_ios</span>
                         </button>
-                        <button className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
+                        <button
+                            onClick={() => onQuickSearch("Tìm giúp tôi các việc làm IT trong khối tài chính")}
+                            className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
                             Việc làm IT khối tài chính
                             <span className="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-primary transition-colors">arrow_forward_ios</span>
                         </button>
-                        <button className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
+                        <button
+                            onClick={() => onQuickSearch("Phân tích kỹ năng cần thiết cho Chuyên viên phân tích dữ liệu")}
+                            className="w-full text-left px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-sm text-slate-700 dark:text-slate-300 font-medium transition-all shadow-sm hover:shadow-md flex items-center justify-between group">
                             Chuyên viên phân tích dữ liệu
                             <span className="material-symbols-outlined text-[18px] text-slate-400 group-hover:text-primary transition-colors">arrow_forward_ios</span>
                         </button>

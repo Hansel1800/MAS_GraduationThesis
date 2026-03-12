@@ -1,6 +1,6 @@
 import React from "react";
-import Thaydoisangtoi from "./thaydoisangtoi.tsx";
-import { ChatSession } from "../pages/App.tsx";
+import Thaydoisangtoi from "./thaydoisangtoi";
+import { ChatSession } from "../pages/App";
 import logohvnh from "../assets/logohvnh.png";
 
 interface SidebarProps {
@@ -15,12 +15,13 @@ interface SidebarProps {
 
 const AGENTS = [
   { key: "chatbot", label: "Hỏi đáp chung", icon: "chat_bubble" },
-  { key: "tailieu", label: "Tài liệu học thuật", icon: "description" },
-  { key: "tuyendung", label: "Tuyển dụng & Việc làm", icon: "person_search" },
-  { key: "sukien", label: "Sự kiện & Hội thảo", icon: "event_upcoming" },
+  { key: "quydinh", label: "Quy định & Quy chế", icon: "gavel" },
   { key: "hocbong", label: "Học bổng sinh viên", icon: "school" },
   { key: "nghiencuu", label: "Nghiên cứu khoa học", icon: "magnification_small" },
-  { key: "quydinh", label: "Quy định & Quy chế", icon: "gavel" },
+  { key: "tuyendung", label: "Tuyển dụng & Việc làm", icon: "person_search" },
+  { key: "sukien", label: "Sự kiện & Hội thảo", icon: "event_upcoming" },
+  { key: "tailieu", label: "Tài liệu học thuật", icon: "description" },
+  { key: "tuvan", label: "Tư vấn ngành học", icon: "school" },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({

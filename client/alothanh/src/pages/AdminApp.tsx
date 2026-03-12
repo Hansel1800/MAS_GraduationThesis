@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Overview from "../admincomponents/Overview.tsx";
-import UserManagement from "../admincomponents/UserManagement.tsx";
-import QualityControl from "../admincomponents/QualityControl.tsx";
-import SystemHealth from "../admincomponents/SystemHealth.tsx";
+import Overview from "../admincomponents/Overview";
+import UserManagement from "../admincomponents/UserManagement";
+import QualityControl from "../admincomponents/QualityControl";
+import SystemHealth from "../admincomponents/SystemHealth";
 
 const MENU = [
   { key: "overview", label: "Trang tổng quan" },
@@ -43,8 +43,8 @@ const AdminApp: React.FC = () => {
                 <li key={item.key}>
                   <button
                     className={`w-full text-left px-3 py-2 rounded-lg font-medium transition-colors ${selected === item.key
-                        ? "bg-cyan-100 text-primary"
-                        : "hover:bg-slate-100"
+                      ? "bg-cyan-100 text-primary"
+                      : "hover:bg-slate-100"
                       }`}
                     onClick={() => setSelected(item.key)}
                   >
