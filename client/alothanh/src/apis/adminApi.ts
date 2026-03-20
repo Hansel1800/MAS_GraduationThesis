@@ -7,7 +7,7 @@ import {
 } from "../types/user";
 
 const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8000";
-const ADMIN_BASE = `${BASE_URL}/api/v1/admin`;
+const ADMIN_BASE = `${BASE_URL}`;
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("auth_token");
