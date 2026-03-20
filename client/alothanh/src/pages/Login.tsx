@@ -20,7 +20,7 @@ const Login: React.FC = () => {
         const trimmedEmail = email.trim().toLowerCase();
 
         try {
-            const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+            const res = await fetch(`${API_BASE}/auth/login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email: trimmedEmail, password }),
