@@ -6,8 +6,8 @@ import {
   UserFilters,
 } from "../types/user";
 
-const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8000";
-const ADMIN_BASE = `${BASE_URL}`;
+const BASE_URL = process.env.REACT_APP_API_URL || "http://bavassistant.io.vn/api/v1";
+const ADMIN_BASE = `${BASE_URL}/admin`;
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem("auth_token");
