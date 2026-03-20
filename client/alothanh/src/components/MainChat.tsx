@@ -48,12 +48,18 @@ const getBotGreeting = (agent: string) => {
         "- Tra cứu lịch trình các sự kiện, đại hội, hội thảo sắp tới tại trường.\n" +
         "- Cung cấp thông tin chi tiết về thời gian, địa điểm, nội dung sự kiện.\n\n" +
         "Bạn quan tâm đến sự kiện nào?";
-    case "tuvan":
-      return base + "Tôi là **Chuyên gia Tư vấn Ngành học**. Tôi có thể giúp bạn:\n" +
-        "- Tìm hiểu chi tiết về các ngành đào tạo tại Học viện Ngân hàng.\n" +
-        "- So sánh điểm chuẩn, chỉ tiêu, tổ hợp môn giữa các ngành.\n" +
-        "- Định hướng lộ trình nghề nghiệp và chỉ ra các vị trí việc làm sau khi ra trường.\n\n" +
-        "Bạn đang phân vân giữa những ngành học nào hay có nguyện vọng xét tuyển ra sao?";
+    case "it_study":
+      return base + "Tôi là **IT Study Mentor**. Tôi có thể giúp bạn:\n" +
+        "- Giải đáp các kiến thức chuyên môn CNTT.\n" +
+        "- Giải thích code, thuật toán và cấu trúc dữ liệu.\n" +
+        "- Tìm kiếm tài liệu, giáo trình trong kho học tập của bạn.\n\n" +
+        "Bạn muốn thảo luận về môn học hay đoạn code nào hôm nay?";
+    case "plagiarism":
+      return base + "Tôi là chuyên gia **Kiểm soát Đạo văn**. Tôi có thể giúp bạn:\n" +
+        "- Kiểm tra tỷ lệ trùng lặp của văn bản/đồ án.\n" +
+        "- Chỉ ra các nguồn sao chép và đoạn văn cụ thể.\n" +
+        "- Xuất báo cáo đánh giá chi tiết theo bảng biểu.\n\n" +
+        "Vui lòng gửi đoạn văn hoặc upload file để bắt đầu kiểm tra.";
     case "quydinh":
     case "chatbot":
     default:
@@ -74,7 +80,8 @@ const AGENT_LABELS: { [key: string]: string } = {
   hocbong: "Học bổng sinh viên",
   nghiencuu: "Nghiên cứu khoa học",
   quydinh: "Quy định & Quy chế",
-  tuvan: "Tư vấn ngành học",      // ← Major Advisor Agent
+  it_study: "Hỗ trợ học tập",
+  plagiarism: "Kiểm tra đạo văn",
 };
 
 const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) => {
@@ -208,7 +215,7 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
     // Auto-update session title and save to DB if it's the first user message
     if (currentMsgs.length <= 1) {
       const topic = text.length > 30 ? text.substring(0, 30) + "..." : text;
-      
+
       // Update local state via App.tsx prop
       if (onUpdateTitle) onUpdateTitle(topic);
 
@@ -249,7 +256,7 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
           const last = msgs[msgs.length - 1];
           if (last?.streaming) {
             msgs[msgs.length - 1] = { ...last, streaming: false, sources };
-            
+
             // RELIABLE WORKSPACE SYNC: Parse <job_metadata> tag
             const metadataMatch = last.text.match(/<job_metadata>([\s\S]*?)<\/job_metadata>/);
             if (metadataMatch) {
@@ -327,14 +334,14 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
             {/* INTEGRATION: WORKSPACE TOGGLE */}
             {agent === "tuyendung" && (
               <div className="flex bg-slate-100 dark:bg-slate-900/50 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
-                <button 
+                <button
                   onClick={() => setWorkspaceOpen(false)}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${!workspaceOpen ? 'bg-white dark:bg-slate-800 shadow-sm text-primary' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                   <span className="material-symbols-outlined text-[16px]">forum</span>
                   Hội thoại
                 </button>
-                <button 
+                <button
                   onClick={() => setWorkspaceOpen(true)}
                   className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${workspaceOpen ? 'bg-white dark:bg-slate-800 shadow-sm text-primary' : 'text-slate-500 hover:text-slate-700'}`}
                 >
@@ -349,139 +356,433 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
             <>
               {messages.map((msg) => {
                 if (msg.sender === "bot") {
-              return (
-                <div key={msg.id} className="flex items-start gap-4 max-w-4xl group">
-                  <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
-                    <span className="material-symbols-outlined text-primary">smart_toy</span>
-                  </div>
-                  <div className="flex flex-col gap-1 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-500 uppercase">BAV Assistant</span>
-                    </div>
-                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed w-fit flex flex-col gap-2 min-w-[60px]">
-                      {msg.text || !msg.streaming ? (
-                        <div className="markdown-body text-[14.5px]">
-                          <ReactMarkdown 
-                            remarkPlugins={[remarkGfm]}
-                            components={{
-                              a: ({ node, ...props }) => (
-                                <a {...props} target="_blank" rel="noopener noreferrer" />
-                              )
-                            }}
-                          >
-                            {msg.text.replace(/<job_metadata>[\s\S]*?<\/job_metadata>/, "").trim() + (msg.streaming ? " █" : "")}
-                          </ReactMarkdown>
+                  return (
+                    <div key={msg.id} className="flex items-start gap-4 max-w-4xl group">
+                      <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
+                        <span className="material-symbols-outlined text-primary">smart_toy</span>
+                      </div>
+                      <div className="flex flex-col gap-1 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-500 uppercase">BAV Assistant</span>
                         </div>
-                      ) : (
-                        <div className="flex gap-1.5 items-center justify-center h-5 px-1">
-                          <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-                          <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-                          <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "300ms" }} />
+                        <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed w-fit flex flex-col gap-2 min-w-[60px]">
+                          {msg.text || !msg.streaming ? (
+                            <div className="markdown-body text-[14.5px]">
+                              <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                  a: ({ node, ...props }) => (
+                                    <a {...props} target="_blank" rel="noopener noreferrer" />
+                                  )
+                                }}
+                              >
+                                {msg.text.replace(/<job_metadata>[\s\S]*?<\/job_metadata>/, "").replace(/=====WIDGET_DATA=====\n[\s\S]*?\n==================/g, "").trim() + (msg.streaming ? " █" : "")}
+                              </ReactMarkdown>
+                            </div>
+                          ) : (
+                            <div className="flex gap-1.5 items-center justify-center h-5 px-1">
+                              <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "0ms" }} />
+                              <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "150ms" }} />
+                              <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "300ms" }} />
+                            </div>
+                          )}
+
+                          {/* --- BEGIN WIDGET PARSER --- */}
+                          {!msg.streaming && msg.text.includes("=====WIDGET_DATA=====") && (
+                            <div className="mt-4 p-4 border border-blue-200 bg-blue-50 dark:bg-slate-800/80 rounded-xl">
+                              {(() => {
+                                try {
+                                  const jsonMatch = msg.text.match(/=====WIDGET_DATA=====\n([\s\S]*?)\n==================/);
+                                  if (jsonMatch) {
+                                    const widgetData = JSON.parse(jsonMatch[1]);
+
+                                    // ===== WIDGET: HỌC BỔNG =====
+                                    if (widgetData.action === "scholarship_apply") {
+                                      return (
+                                        <div className="space-y-3">
+                                          <h3 className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-2">
+                                            <span className="material-symbols-outlined">school</span>
+                                            Đăng ký hồ sơ: {widgetData.scholarship_name}
+                                          </h3>
+                                          <p className="text-sm text-slate-600 dark:text-slate-400">Vui lòng điền các thông tin dưới đây để gửi đi đánh giá sơ bộ.</p>
+                                          <div className="grid gap-3 mt-2">
+                                            {widgetData.fields.map((field: string, idx: number) => (
+                                              <div key={idx}>
+                                                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">{field}</label>
+                                                <input type="text" className="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700" placeholder={`Nhập ${field.toLowerCase()}...`} />
+                                              </div>
+                                            ))}
+                                          </div>
+                                          <button
+                                            className="w-full mt-2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                                            onClick={(e) => {
+                                              const btn = e.currentTarget;
+                                              btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang gửi hồ sơ...';
+                                              setTimeout(() => {
+                                                btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Nộp thành công!';
+                                                btn.classList.replace("bg-blue-600", "bg-green-600");
+                                                btn.classList.replace("hover:bg-blue-700", "hover:bg-green-700");
+                                                sendMessage(`Tôi đã nộp đơn đăng ký học bổng: ${widgetData.scholarship_name} thành công.`);
+                                              }, 1000);
+                                            }}
+                                          >
+                                            <span className="material-symbols-outlined text-[18px]">send</span>
+                                            Nộp hồ sơ ngay
+                                          </button>
+                                        </div>
+                                      );
+                                    }
+
+                                      // ===== WIDGET: ĐĂNG KÝ SỰ KIỆN (REDESIGN) =====
+                                      if (widgetData.action === 'event_register') {
+                                        const isExternal = widgetData.is_external === true;
+                                        return (
+                                          <div className='space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300'>
+                                            {/* Event Info Card */}
+                                            <div className={`rounded-xl overflow-hidden border shadow-sm ${isExternal ? 'bg-purple-50 dark:bg-purple-900/10 border-purple-200 dark:border-purple-800/50' : 'bg-indigo-50 dark:bg-indigo-900/10 border-indigo-200 dark:border-indigo-800/50'}`}>
+                                              {/* Event Banner Image from MinIO */}
+                                              {widgetData.image_url && (
+                                                <div className='relative h-32 w-full overflow-hidden bg-slate-200 dark:bg-slate-800'>
+                                                  <img 
+                                                    src={widgetData.image_url} 
+                                                    alt={widgetData.event_name}
+                                                    className='w-full h-full object-cover transition-transform duration-500 hover:scale-105'
+                                                    onError={(e) => {
+                                                      (e.target as any).style.display = 'none';
+                                                    }}
+                                                  />
+                                                  <div className='absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none' />
+                                                </div>
+                                              )}
+
+                                              <div className='p-4'>
+                                                <div className='flex items-start gap-3'>
+                                                  <span className={`material-symbols-outlined text-2xl mt-0.5 ${isExternal ? 'text-purple-600 dark:text-purple-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                                                    {isExternal ? 'public' : 'account_balance'}
+                                                  </span>
+                                                  <div className='flex-1 min-w-0'>
+                                                    <div className='flex items-center gap-2 flex-wrap'>
+                                                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isExternal ? 'bg-purple-200 dark:bg-purple-800 text-purple-800 dark:text-purple-200' : 'bg-indigo-200 dark:bg-indigo-800 text-indigo-800 dark:text-indigo-200'}`}>
+                                                        {isExternal ? '🌐 Sự kiện Quốc tế / Bên ngoài' : '🏛️ Sự kiện Nội bộ HVNH'}
+                                                      </span>
+                                                      {widgetData.event_type && (
+                                                        <span className='text-[10px] text-slate-500 dark:text-slate-400 font-medium'>{widgetData.event_type}</span>
+                                                      )}
+                                                    </div>
+                                                    <h3 className={`font-bold text-base mt-2 leading-tight ${isExternal ? 'text-purple-800 dark:text-purple-200' : 'text-indigo-800 dark:text-indigo-200'}`}>
+                                                      {widgetData.event_name}
+                                                    </h3>
+                                                    <div className='mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400'>
+                                                      {widgetData.event_date && (
+                                                        <div className='flex items-center gap-1'>
+                                                          <span className='material-symbols-outlined text-[14px]'>calendar_today</span>
+                                                          <span>{widgetData.event_date}</span>
+                                                        </div>
+                                                      )}
+                                                      {widgetData.registration_deadline && (
+                                                        <div className='flex items-center gap-1 text-red-600 dark:text-red-400 font-medium'>
+                                                          <span className='material-symbols-outlined text-[14px]'>timer</span>
+                                                          <span>HĐK: {widgetData.registration_deadline}</span>
+                                                        </div>
+                                                      )}
+                                                      {widgetData.ticket_price && (
+                                                        <div className='flex items-center gap-1'>
+                                                          <span className='material-symbols-outlined text-[14px]'>payments</span>
+                                                          <span>{widgetData.ticket_price}</span>
+                                                        </div>
+                                                      )}
+                                                      {widgetData.rl_points && widgetData.rl_points !== '0' && (
+                                                        <div className='flex items-center gap-1 text-green-600 dark:text-green-400 font-bold'>
+                                                          <span className='material-symbols-outlined text-[14px]'>star</span>
+                                                          <span>+{widgetData.rl_points} điểm rèn luyện</span>
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                    {widgetData.location && (
+                                                      <div className='mt-2 flex items-start gap-1 text-xs text-slate-500 dark:text-slate-400'>
+                                                        <span className='material-symbols-outlined text-[14px] mt-0.5 shrink-0'>location_on</span>
+                                                        <span className='line-clamp-2'>{widgetData.location}</span>
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </div>
+
+                                            {/* NHÁNH: SỰ KIỆN BÊN NGOÀI */}
+                                            {isExternal ? (
+                                              <div className='space-y-3'>
+                                                <div className='bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 text-sm text-amber-800 dark:text-amber-200'>
+                                                  <div className='flex items-start gap-2'>
+                                                    <span className='material-symbols-outlined text-[18px] shrink-0 mt-0.5'>info</span>
+                                                    <p>Đây là sự kiện bên ngoài HVNH. Để đăng ký chính thức, bạn cần truy cập trang web của ban tổ chức. Hệ thống BAV sẽ lưu thông tin quan tâm của bạn.</p>
+                                                  </div>
+                                                </div>
+
+                                                <div className='grid grid-cols-2 gap-3'>
+                                                  <div>
+                                                    <label className='text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1'>Họ và tên</label>
+                                                    <input id={`ext-name-${widgetData.event_id}`} type='text' className='w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700' placeholder='Nguyễn Văn A...' />
+                                                  </div>
+                                                  <div>
+                                                    <label className='text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1'>Mã sinh viên</label>
+                                                    <input id={`ext-msv-${widgetData.event_id}`} type='text' className='w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700' placeholder='21A12345' />
+                                                  </div>
+                                                </div>
+
+                                                <div className='flex gap-2'>
+                                                  {widgetData.registration_url && (
+                                                    <a
+                                                      href={widgetData.registration_url}
+                                                      target='_blank'
+                                                      rel='noopener noreferrer'
+                                                      className='flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors text-center'
+                                                      onClick={() => sendMessage(`Tôi đang truy cập trang đăng ký chính thức của "${widgetData.event_name}".`)}
+                                                    >
+                                                      <span className='material-symbols-outlined text-[18px]'>open_in_new</span>
+                                                      Đăng ký chính thức
+                                                    </a>
+                                                  )}
+                                                  <button
+                                                    className='flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors'
+                                                    onClick={(e) => {
+                                                      const btn = e.currentTarget;
+                                                      btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">bookmark_added</span> Đã lưu!';
+                                                      sendMessage(`Tôi muốn theo dõi sự kiện "${widgetData.event_name}" và nhắc nhở khi đến hạn đăng ký.`);
+                                                    }}
+                                                  >
+                                                    <span className='material-symbols-outlined text-[18px]'>bookmark_add</span>
+                                                    Lưu & Theo dõi
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            ) : (
+                                              /* NHÁNH: SỰ KIỆN NỘI BỘ HVNH */
+                                              <div className='space-y-3'>
+                                                <p className='text-sm text-slate-600 dark:text-slate-400 text-center font-medium'>✨ Điền thông tin để xác nhận chỗ ngồi của bạn.</p>
+                                                <div className='grid gap-3'>
+                                                  {widgetData.fields.map((field, idx) => (
+                                                    <div key={idx} className='space-y-1'>
+                                                      <label className='text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight ml-1'>{field}</label>
+                                                      <input
+                                                        id={`evt-field-${widgetData.event_id}-${idx}`}
+                                                        type={field.toLowerCase().includes('email') ? 'email' : field.toLowerCase().includes('số điện thoại') ? 'tel' : 'text'}
+                                                        className='w-full text-sm p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none'
+                                                        placeholder={`Nhập ${field.toLowerCase()}...`}
+                                                      />
+                                                    </div>
+                                                  ))}
+                                                </div>
+                                                <button
+                                                  className='w-full mt-2 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98]'
+                                                  onClick={async (e) => {
+                                                    const btn = e.currentTarget;
+                                                    const originalHTML = btn.innerHTML;
+                                                    btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang gửi...';
+                                                    btn.disabled = true;
+                                                    const body = {
+                                                      event_id: widgetData.event_id,
+                                                      event_name: widgetData.event_name,
+                                                      ho_va_ten: (document.getElementById(`evt-field-${widgetData.event_id}-0`) as any)?.value || '',
+                                                      ma_sinh_vien: (document.getElementById(`evt-field-${widgetData.event_id}-1`) as any)?.value || '',
+                                                      so_dien_thoai: (document.getElementById(`evt-field-${widgetData.event_id}-2`) as any)?.value || '',
+                                                      email: (document.getElementById(`evt-field-${widgetData.event_id}-3`) as any)?.value || '',
+                                                      lop_khoa_hoc: (document.getElementById(`evt-field-${widgetData.event_id}-4`) as any)?.value || '',
+                                                    };
+                                                    try {
+                                                      const res = await fetch('http://localhost:8000/api/v1/agents/event/register', {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json' },
+                                                        body: JSON.stringify(body),
+                                                      });
+                                                      if (res.ok) {
+                                                        btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Đăng ký thành công!';
+                                                        btn.className = 'w-full mt-2 py-3 bg-green-600 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all';
+                                                        sendMessage(`Tôi đã đăng ký tham gia sự kiện "${widgetData.event_name}" thành công.`);
+                                                      } else { throw new Error('Server error'); }
+                                                    } catch {
+                                                      btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">error</span> Lỗi, vui lòng thử lại';
+                                                      btn.disabled = false;
+                                                      setTimeout(() => { if(!btn.disabled) btn.innerHTML = originalHTML; btn.disabled=false; }, 3000);
+                                                    }
+                                                  }}
+                                                >
+                                                  <span className='material-symbols-outlined text-[18px]'>how_to_reg</span>
+                                                  Xác nhận đăng ký tham gia
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      }
+                                      if (widgetData.action === "event_reminder") {
+                                      return (
+                                        <div className="space-y-3">
+                                          <h3 className="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                                            <span className="material-symbols-outlined">notifications_active</span>
+                                            Đặt nhắc nhở: {widgetData.event_name}
+                                          </h3>
+                                          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 text-sm text-amber-800 dark:text-amber-200">
+                                            📅 Ngày sự kiện: <strong>{widgetData.event_date}</strong><br/>
+                                            🔔 Nhắc trước <strong>{widgetData.days_before} ngày</strong>.
+                                          </div>
+                                          <div>
+                                            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Email nhận nhắc nhở</label>
+                                            <input id={`reminder-email-${widgetData.event_id}`} type="email" className="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700" placeholder="Email sinh viên..." />
+                                          </div>
+                                          <div>
+                                            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Mã sinh viên</label>
+                                            <input id={`reminder-msv-${widgetData.event_id}`} type="text" className="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700" placeholder="VD: 21A12345" />
+                                          </div>
+                                          <button
+                                            className="w-full mt-2 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                                            onClick={async (e) => {
+                                              const btn = e.currentTarget;
+                                              btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang đặt nhắc nhở...';
+                                              btn.disabled = true;
+                                              const body = {
+                                                event_id: widgetData.event_id,
+                                                event_name: widgetData.event_name,
+                                                event_date: widgetData.event_date,
+                                                days_before: widgetData.days_before,
+                                                email: (document.getElementById(`reminder-email-${widgetData.event_id}`) as HTMLInputElement)?.value || "",
+                                                ma_sinh_vien: (document.getElementById(`reminder-msv-${widgetData.event_id}`) as HTMLInputElement)?.value || "",
+                                              };
+                                              try {
+                                                const res = await fetch("http://14.225.222.234:8000/api/v1/agents/event/set-reminder", {
+                                                  method: "POST",
+                                                  headers: { "Content-Type": "application/json" },
+                                                  body: JSON.stringify(body),
+                                                });
+                                                if (res.ok) {
+                                                  btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Đã đặt nhắc nhở!';
+                                                  btn.classList.replace("bg-amber-500", "bg-green-600");
+                                                  sendMessage(`Tôi đã đặt nhắc nhở cho sự kiện "${widgetData.event_name}".`);
+                                                } else { throw new Error(); }
+                                              } catch {
+                                                btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">error</span> Lỗi, thử lại';
+                                                btn.disabled = false;
+                                              }
+                                            }}
+                                          >
+                                            <span className="material-symbols-outlined text-[18px]">alarm_add</span>
+                                            Đặt nhắc nhở ngay
+                                          </button>
+                                        </div>
+                                      );
+                                    }
+                                  }
+                                } catch (e) {
+                                  console.error("Failed to parse widget JSON", e);
+                                }
+                                return null;
+                              })()}
+                            </div>
+                          )}
+                          {/* --- END WIDGET PARSER --- */}
+
+                          {/* Workspace Trigger Button within the message content if email detected */}
+                          {!msg.streaming && agent === "tuyendung" && msg.text.includes("@") && (
+                            <button
+                              onClick={() => setWorkspaceOpen(true)}
+                              className="mt-2 flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-xs font-bold transition-all border border-primary/20 w-fit"
+                            >
+                              <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
+                              Mở Không gian Ứng tuyển chuyên sâu
+                            </button>
+                          )}
                         </div>
-                      )}
 
-                      {/* Workspace Trigger Button within the message content if email detected */}
-                      {!msg.streaming && agent === "tuyendung" && msg.text.includes("@") && (
-                        <button 
-                          onClick={() => setWorkspaceOpen(true)}
-                          className="mt-2 flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-xs font-bold transition-all border border-primary/20 w-fit"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
-                          Mở Không gian Ứng tuyển chuyên sâu
-                        </button>
-                      )}
-                    </div>
-                    
-                    {/* FEEDBACK BUTTONS */}
-                    {!msg.streaming && msg.id !== 1 && (
-                      <div className="flex items-center gap-2 mt-1 ml-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                         <button 
-                           onClick={() => {
-                             setAllMessages(prev => {
-                               const msgs = [...(prev[sessionId] || [])];
-                               const idx = msgs.findIndex(m => m.id === msg.id);
-                               if (idx !== -1) msgs[idx] = { ...msgs[idx], feedback: "up" };
-                               return { ...prev, [sessionId]: msgs };
-                             });
-                           }}
-                           className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${msg.feedback === 'up' ? 'text-green-500' : 'text-slate-400'}`}
-                         >
-                           <span className={`material-symbols-outlined text-[16px] ${msg.feedback === 'up' ? 'fill-1' : ''}`}>thumb_up</span>
-                         </button>
-                         <button 
-                           onClick={() => {
-                            setAllMessages(prev => {
-                              const msgs = [...(prev[sessionId] || [])];
-                              const idx = msgs.findIndex(m => m.id === msg.id);
-                              if (idx !== -1) msgs[idx] = { ...msgs[idx], feedback: "down" };
-                              return { ...prev, [sessionId]: msgs };
-                            });
-                           }}
-                           className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${msg.feedback === 'down' ? 'text-red-500' : 'text-slate-400'}`}
-                         >
-                           <span className={`material-symbols-outlined text-[16px] ${msg.feedback === 'down' ? 'fill-1' : ''}`}>thumb_down</span>
-                         </button>
-                         <span className="text-[10px] text-slate-400 ml-1">Cải thiện phản hồi</span>
-                      </div>
-                    )}
-                    {/* Suggestions (only for the initial greeting or when relevant) */}
-                    {msg.id === 1 && suggestions.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {suggestions.map((q, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => sendMessage(q)}
-                            className="bg-primary/5 hover:bg-primary/10 text-primary text-[13px] px-3.5 py-1.5 rounded-full border border-primary/20 transition-all hover:shadow-sm"
-                          >
-                            {q}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                        {/* FEEDBACK BUTTONS */}
+                        {!msg.streaming && msg.id !== 1 && (
+                          <div className="flex items-center gap-2 mt-1 ml-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={() => {
+                                setAllMessages(prev => {
+                                  const msgs = [...(prev[sessionId] || [])];
+                                  const idx = msgs.findIndex(m => m.id === msg.id);
+                                  if (idx !== -1) msgs[idx] = { ...msgs[idx], feedback: "up" };
+                                  return { ...prev, [sessionId]: msgs };
+                                });
+                              }}
+                              className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${msg.feedback === 'up' ? 'text-green-500' : 'text-slate-400'}`}
+                            >
+                              <span className={`material-symbols-outlined text-[16px] ${msg.feedback === 'up' ? 'fill-1' : ''}`}>thumb_up</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setAllMessages(prev => {
+                                  const msgs = [...(prev[sessionId] || [])];
+                                  const idx = msgs.findIndex(m => m.id === msg.id);
+                                  if (idx !== -1) msgs[idx] = { ...msgs[idx], feedback: "down" };
+                                  return { ...prev, [sessionId]: msgs };
+                                });
+                              }}
+                              className={`p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${msg.feedback === 'down' ? 'text-red-500' : 'text-slate-400'}`}
+                            >
+                              <span className={`material-symbols-outlined text-[16px] ${msg.feedback === 'down' ? 'fill-1' : ''}`}>thumb_down</span>
+                            </button>
+                            <span className="text-[10px] text-slate-400 ml-1">Cải thiện phản hồi</span>
+                          </div>
+                        )}
+                        {/* Suggestions (only for the initial greeting or when relevant) */}
+                        {msg.id === 1 && suggestions.length > 0 && (
+                          <div className="mt-4 flex flex-wrap gap-2">
+                            {suggestions.map((q, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => sendMessage(q)}
+                                className="bg-primary/5 hover:bg-primary/10 text-primary text-[13px] px-3.5 py-1.5 rounded-full border border-primary/20 transition-all hover:shadow-sm"
+                              >
+                                {q}
+                              </button>
+                            ))}
+                          </div>
+                        )}
 
-                    {/* Sources */}
-                    {msg.sources && msg.sources.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {msg.sources.filter(Boolean).map((src, i) => (
-                          <a
-                            key={i}
-                            href={src}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[11px] text-primary underline underline-offset-2 hover:text-primary/80 truncate max-w-[240px]"
-                          >
-                            📄 {src.split("/").pop() || src}
-                          </a>
-                        ))}
+                        {/* Sources */}
+                        {msg.sources && msg.sources.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {msg.sources.filter(Boolean).map((src, i) => (
+                              <a
+                                key={i}
+                                href={src}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] text-primary underline underline-offset-2 hover:text-primary/80 truncate max-w-[240px]"
+                              >
+                                📄 {src.split("/").pop() || src}
+                              </a>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              );
-            } else {
-              return (
-                <div key={msg.id} className="flex items-start gap-4 max-w-3xl ml-auto flex-row-reverse">
-                  <div className="size-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-slate-500">person</span>
-                  </div>
-                  <div className="flex flex-col gap-1 items-end">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-slate-400">Vừa xong</span>
-                      <span className="text-xs font-bold text-slate-500 uppercase">Bạn</span>
                     </div>
-                    <div className="bg-primary text-white p-4 rounded-2xl rounded-tr-none shadow-lg shadow-primary/10 leading-relaxed whitespace-pre-wrap">
-                      {msg.text}
+                  );
+                } else {
+                  return (
+                    <div key={msg.id} className="flex items-start gap-4 max-w-3xl ml-auto flex-row-reverse">
+                      <div className="size-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined text-slate-500">person</span>
+                      </div>
+                      <div className="flex flex-col gap-1 items-end">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-slate-400">Vừa xong</span>
+                          <span className="text-xs font-bold text-slate-500 uppercase">Bạn</span>
+                        </div>
+                        <div className="bg-primary text-white p-4 rounded-2xl rounded-tr-none shadow-lg shadow-primary/10 leading-relaxed whitespace-pre-wrap">
+                          {msg.text}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              );
-            }
-          })}
-          <div ref={messagesEndRef} />
+                  );
+                }
+              })}
+              <div ref={messagesEndRef} />
             </>
           ) : (
             <div className="flex-1 min-h-0 bg-slate-50 dark:bg-slate-900 flex flex-col p-1 animate-in zoom-in-95 duration-300">
-               <JobApplicationDashboard jobData={workspaceData} />
+              <JobApplicationDashboard jobData={workspaceData} />
             </div>
           )}
         </div>
@@ -504,7 +805,7 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
       )}
 
       {/* JOB APPLICATION WORKSPACE OVERLAY */}
-      <JobApplicationWorkspace 
+      <JobApplicationWorkspace
         isOpen={workspaceOpen}
         onClose={() => setWorkspaceOpen(false)}
         jobData={workspaceData}

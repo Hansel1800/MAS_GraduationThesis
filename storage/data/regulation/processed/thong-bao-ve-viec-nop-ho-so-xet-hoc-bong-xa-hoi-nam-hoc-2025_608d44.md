@@ -1,7 +1,7 @@
 ---
 title: Thông báo: Về việc nộp hồ sơ xét Học bổng Xã hội năm học 2025-2026
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-nop-ho-so-xet-hoc-bong-xa-hoi-nam-hoc-20252026-784.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-nop-ho-so-xet-hoc-bong-xa-hoi-nam-hoc-20252026-784.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-ve-viec-nop-ho-so-xet-hoc-bong-xa-hoi-nam-hoc-20252026-784.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

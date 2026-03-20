@@ -1,7 +1,7 @@
 ---
 title: TÂN SINH VIÊN
 source: https://hvnh.edu.vn/ctsv/vn/tansinhvien
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/tansinhvien](https://hvnh.edu.vn/ctsv/vn/tansinhvien)
@@ -35,10 +35,6 @@ Tin tức Cựu Sinh viên
 Kết nối Cựu Sinh viên
 
 Cựu Sinh viên tiêu biểu
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaListNewsNavigatorWebPart - Navigator trang danh sách tin tức (Khoa)
 

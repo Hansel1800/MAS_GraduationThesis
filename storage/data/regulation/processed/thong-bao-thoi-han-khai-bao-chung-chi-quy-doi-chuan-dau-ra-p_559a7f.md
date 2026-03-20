@@ -1,7 +1,7 @@
 ---
 title: Thông báo thời hạn khai báo chứng chỉ quy đổi chuẩn đầu ra phục vụ xét tốt nghiệp Đợt 1 học kì 2 năm học 2022-2023
 source: https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-thoi-han-khai-bao-chung-chi-quy-doi-chuan-dau-ra-phuc-vu-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-334.html
-date: 12/03/2026 09:37
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-thoi-han-khai-bao-chung-chi-quy-doi-chuan-dau-ra-phuc-vu-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-334.html](https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-thoi-han-khai-bao-chung-chi-quy-doi-chuan-dau-ra-phuc-vu-xet-tot-nghiep-dot-1-hoc-ki-2-nam-hoc-20222023-334.html)

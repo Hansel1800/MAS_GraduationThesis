@@ -28,6 +28,12 @@ SUGGESTED_QUESTIONS = {
         "Lộ trình nghề nghiệp cho sinh viên ngành Công nghệ thông tin (IT01)?",
         "Kỹ năng cần thiết để làm việc tại các công ty Fintech?"
     ],
+    "sukien": [
+        "Có sự kiện hội thảo nào sắp diễn ra tại HVNH không?",
+        "Cuộc thi nào đang mở đăng ký và có điểm rèn luyện cao?",
+        "Tôi muốn đăng ký tham gia Career Fair 2026.",
+        "Workshop Python và Power BI diễn ra ở đâu, khi nào?"
+    ],
     "chatbot": [
         "Học viện Ngân hàng có bao nhiêu ngành đào tạo?",
         "Làm thế nào để tra cứu lịch trình các sự kiện sắp tới?",
@@ -46,7 +52,7 @@ def get_suggestions_by_agent(agent_type: str) -> list[str]:
         "nghiencuu": "nghiencuu",
         "tuyendung": "tuyendung",
         "chatbot": "chatbot",
-        "sukien": "chatbot"   # Dùng chung data chung
+        "sukien": "sukien"
     }
     
     key = mapping.get(agent_type, "chatbot")

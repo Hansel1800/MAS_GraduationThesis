@@ -1,7 +1,7 @@
 ---
 title: Tin liên quan
 source: https://hvnh.edu.vn/ctsv/vn/tinlienquan
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/tinlienquan](https://hvnh.edu.vn/ctsv/vn/tinlienquan)
@@ -36,13 +36,11 @@ Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
 
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
-
 KhoaListNewsNavigatorWebPart - Navigator trang danh sách tin tức (Khoa)
 
 Trang chủ
+
+Chương trình Đào tạo quốc tế tại Học viện Ngân hàng
 
 THƯ NGỎ CỦA BGĐ HỌC VIỆN GỬI SINH VIÊN VỀ BẢO VỆ MÔI TRƯỜNG
 

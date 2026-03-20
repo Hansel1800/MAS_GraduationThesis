@@ -1,7 +1,7 @@
 ---
 title: Phân công nhiệm vụ
 source: https://hvnh.edu.vn/ctsv/vn/phancongnhiemvu/phan-cong-nhiem-vu-vien-chuc-phong-cong-tac-sinh-vien-tu-01092025-825.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/phancongnhiemvu/phan-cong-nhiem-vu-vien-chuc-phong-cong-tac-sinh-vien-tu-01092025-825.html](https://hvnh.edu.vn/ctsv/vn/phancongnhiemvu/phan-cong-nhiem-vu-vien-chuc-phong-cong-tac-sinh-vien-tu-01092025-825.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

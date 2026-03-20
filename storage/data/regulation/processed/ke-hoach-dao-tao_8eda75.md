@@ -1,7 +1,7 @@
 ---
 title: Kế hoạch đào tạo
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh#.
-date: 12/03/2026 09:35
+date: 19/03/2026 12:00
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh#.](https://hvnh.edu.vn/pdt/vn/qdhvnh#.)

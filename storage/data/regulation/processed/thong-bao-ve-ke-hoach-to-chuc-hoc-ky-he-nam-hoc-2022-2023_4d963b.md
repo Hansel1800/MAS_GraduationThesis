@@ -1,7 +1,7 @@
 ---
 title: Thông báo về kế hoạch tổ chức học kỳ hè, năm học 2022-2023
 source: https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-ve-ke-hoach-to-chuc-hoc-ky-he-nam-hoc-20222023-338.html
-date: 12/03/2026 09:37
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-ve-ke-hoach-to-chuc-hoc-ky-he-nam-hoc-20222023-338.html](https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-ve-ke-hoach-to-chuc-hoc-ky-he-nam-hoc-20222023-338.html)

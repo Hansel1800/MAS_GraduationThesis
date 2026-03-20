@@ -1,7 +1,7 @@
 ---
 title: Thông báo: V.v kiểm tra DSSV dự kiến được xét học bổng Ngành Ngân hàng năm 2025
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-dssv-du-kien-duoc-xet-hoc-bong-nganh-ngan-hang-nam-2025-769.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-dssv-du-kien-duoc-xet-hoc-bong-nganh-ngan-hang-nam-2025-769.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-vv-kiem-tra-dssv-du-kien-duoc-xet-hoc-bong-nganh-ngan-hang-nam-2025-769.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

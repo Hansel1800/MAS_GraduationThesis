@@ -1,8 +1,43 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import App from "./pages/App";
 import AdminApp from "./pages/AdminApp";
-import "./index.css";   
+import "./index.css";
+
+// ── Auth guard ────────────────────────────────────────────────────────────────
+const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const role = localStorage.getItem("auth_role");
+  if (!role) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+};
+
+const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const role = localStorage.getItem("auth_role");
+  if (role !== "admin") return <Navigate to="/login" replace />;
+  return <>{children}</>;
+};
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
-root.render(<div>TEST ADMIN APP</div>);
+root.render(
+  <BrowserRouter>
+    <Routes>
+      {/* Public routes */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+
+      {/* Protected: regular user */}
+      <Route path="/" element={<RequireAuth><App /></RequireAuth>} />
+
+      {/* Protected: admin only */}
+      <Route path="/admin/*" element={<RequireAdmin><AdminApp /></RequireAdmin>} />
+
+      {/* Fallback */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  </BrowserRouter>
+);

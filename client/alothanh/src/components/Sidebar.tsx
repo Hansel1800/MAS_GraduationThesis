@@ -20,8 +20,8 @@ const AGENTS = [
   { key: "nghiencuu", label: "Nghiên cứu khoa học", icon: "magnification_small" },
   { key: "tuyendung", label: "Tuyển dụng & Việc làm", icon: "person_search" },
   { key: "sukien", label: "Sự kiện & Hội thảo", icon: "event_upcoming" },
-  { key: "tailieu", label: "Tài liệu học thuật", icon: "description" },
-  { key: "tuvan", label: "Tư vấn ngành học", icon: "school" },
+  { key: "it_study", label: "Hỗ trợ học tập", icon: "terminal" },
+  { key: "plagiarism", label: "Kiểm tra đạo văn", icon: "balance" },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({
@@ -87,14 +87,14 @@ const Sidebar: React.FC<SidebarProps> = ({
               </span>
               {sidebarOpen && <span className="text-sm truncate flex-1 text-left">{agent.label}</span>}
               {sidebarOpen && isActiveAgent && (
-                <span 
-                  className="material-symbols-outlined text-[18px] opacity-50 hover:opacity-100 hover:text-primary transition-all" 
+                <span
+                  className="material-symbols-outlined text-[18px] opacity-50 hover:opacity-100 hover:text-primary transition-all"
                   title="Tạo đoạn chat mới"
                   onClick={(e) => {
                     e.stopPropagation();
                     // We need a way to force a new session even if agent is same
                     // In App.tsx handleSelectAgent creates a new session.
-                    setSelectedAgent(agent.key); 
+                    setSelectedAgent(agent.key);
                   }}
                 >
                   add

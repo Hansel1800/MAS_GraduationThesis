@@ -262,16 +262,23 @@ def get_chroma_client() -> chromadb.HttpClient:
 
 def get_or_create_collection(client: chromadb.HttpClient, collection_name: str):
     """
-    Dùng list_collections để kiểm tra tồn tại trước khi get/create 
-    nhằm tránh lỗi KeyError: '_type' trong một số version của ChromaDB HttpClient.
+    Sử dụng try-except thông minh để get/create collection.
+    Tránh KeyError: '_type' và xử lý gracefully khi collection đã tồn tại.
     """
-    collections = client.list_collections()
-    collection_names = [c.name for c in collections]
-    
-    if collection_name in collection_names:
+    try:
+        # Thử lấy collection trước
         return client.get_collection(collection_name)
-    else:
-        return client.create_collection(collection_name)
+    except Exception as e:
+        error_msg = str(e).lower()
+        # Nếu lỗi là do không tồn tại, hoặc do KeyError: '_type' (thì ta coi như chưa lấy được)
+        # Ta thử tạo mới.
+        try:
+            return client.create_collection(collection_name)
+        except Exception as e2:
+            # Nếu tạo mới báo lỗi "already exists", thì quay lại get một lần nữa
+            if "already exists" in str(e2).lower():
+                return client.get_collection(collection_name)
+            raise e2
 
 
 # ──────────────────────────────────────────────────────
@@ -589,3 +596,6 @@ def format_rag_context(results: list[dict], max_chars: int = 3500) -> str:
 COLLECTION_KNOWLEDGE = "hvnh_knowledge_base"   # Quy chế, văn bản hành chính
 COLLECTION_MAJORS = "hvnh_majors"               # Thông tin ngành học
 COLLECTION_JOBS = "job_jd_cache"                # JD tuyển dụng đã scrape
+COLLECTION_CV_CACHE = "user_cv_cache"           # CV người dùng đã upload
+COLLECTION_IT_KNOWLEDGE = "it_knowledge_base"   # Tài liệu học tập CNTT
+COLLECTION_ACADEMIC_SOURCES = "academic_sources" # Database nguồn đối soát đạo văn

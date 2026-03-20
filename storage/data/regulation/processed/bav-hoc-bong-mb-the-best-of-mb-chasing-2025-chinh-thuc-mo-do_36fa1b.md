@@ -1,7 +1,7 @@
 ---
 title: [BAV] Học bổng mb the best of mb chasing 2025 chính thức mở đơn với giá trị  10 - 30 triệu vnđ/sinh viên cùng format tuyển chọn hoàn toàn mới - MB fast track 2025: Vào nghề siêu tốc
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html](https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html)
@@ -38,10 +38,6 @@ Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
 
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
-
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 
 Trang chủ
@@ -70,7 +66,7 @@ HÀNH TRÌNH FAST TRACK
 
 UP thông tin, START hành trình!
 
-✨𝐕𝐨̀𝐧𝐠 𝟐: 𝐁𝐞𝐞 𝐓𝐡𝐞 𝐍𝐞𝐱𝐭 𝐒𝐭𝐚𝐫: 𝐔𝐏-𝐬𝐤𝐢𝐥𝐥
+###𝐕𝐨̀𝐧𝐠 𝟐: 𝐁𝐞𝐞 𝐓𝐡𝐞 𝐍𝐞𝐱𝐭 𝐒𝐭𝐚𝐫: 𝐔𝐏-𝐬𝐤𝐢𝐥𝐥
 
 Được huấn luyện chuyên môn cùng các Banker xuất sắc nhất từ Quê hương của Bạn và định vị lối tắt vào nghề với các Giám đốc Vùng Khách hàng Cá nhân và Khách hàng Doanh nghiệp.
 

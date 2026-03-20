@@ -1,7 +1,7 @@
 ---
 title: Quy định của HVNH
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh
-date: 12/03/2026 09:36
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh](https://hvnh.edu.vn/pdt/vn/qdhvnh)

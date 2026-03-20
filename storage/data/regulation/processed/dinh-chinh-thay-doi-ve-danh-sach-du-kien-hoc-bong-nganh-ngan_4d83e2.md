@@ -1,7 +1,7 @@
 ---
 title: Đính chính thay đổi Về danh sách dự kiến Học bổng Ngành Ngân hàng năm 2025
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/dinh-chinh-thay-doi-ve-danh-sach-du-kien-hoc-bong-nganh-ngan-hang-nam-2025-772.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/dinh-chinh-thay-doi-ve-danh-sach-du-kien-hoc-bong-nganh-ngan-hang-nam-2025-772.html](https://hvnh.edu.vn/ctsv/vn/hocbong/dinh-chinh-thay-doi-ve-danh-sach-du-kien-hoc-bong-nganh-ngan-hang-nam-2025-772.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

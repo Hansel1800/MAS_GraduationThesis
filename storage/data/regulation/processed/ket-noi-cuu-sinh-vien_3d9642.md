@@ -1,7 +1,7 @@
 ---
 title: Kết nối Cựu Sinh viên
 source: https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html](https://hvnh.edu.vn/ctsv/vn/ketnoicuusinhvien/ban-lien-lac-cuu-sinh-vien-40.html)
@@ -38,10 +38,6 @@ Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
 
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
-
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 
 Trang chủ
@@ -59,6 +55,10 @@ KhoaViewNewsDetailWebPart - Xem tin tức bài viết (Khoa)
 Tên *
 
 Email *
+
+Tin khác
+
+Thư ngỏ: Vv Hỗ trợ tổ chức kỷ niệm Hội khóa, hội lớp cho cựu sinh viên
 
 Trang Facebook của tôi
 

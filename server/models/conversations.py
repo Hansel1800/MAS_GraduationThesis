@@ -22,7 +22,7 @@ class Conversation(Base):
 
     user = relationship("User", back_populates="conversations")
     agent = relationship("Agent", back_populates="conversations")
-    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan", order_by="Message.created_at")
     usage_events = relationship("UsageEvent", back_populates="conversation")
 
 

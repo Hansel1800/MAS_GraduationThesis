@@ -6,6 +6,12 @@ from server.core.logging_config import system_logger
 from server.routers.bav_research_router import router as agent_router
 from server.routers.bav_job_router import router as bav_assistant_router
 from server.routers.bav_regulation_router import router as regulation_router
+from server.routers.it_study_router import router as it_study_router
+from server.routers.bav_plagiarism_router import router as plagiarism_router
+from server.routers.bav_scholarship_router import router as scholarship_router
+from server.routers.bav_event_router import router as event_router
+from server.routers.admin_router import router as admin_router
+from server.routers.auth_router import router as auth_router
 from server.agents.bav_research_agent import create_research_chain
 
 app = FastAPI(
@@ -32,7 +38,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from server.routers.bav_major_advisor_router import router as major_advisor_router
+# from server.routers.bav_major_advisor_router import router as major_advisor_router
 
 from server.routers.chat_history_router import router as chat_router
 
@@ -40,8 +46,13 @@ from server.routers.chat_history_router import router as chat_router
 app.include_router(agent_router, prefix=settings.API_V1_STR)
 app.include_router(bav_assistant_router, prefix=settings.API_V1_STR)
 app.include_router(regulation_router, prefix=settings.API_V1_STR)
-app.include_router(major_advisor_router, prefix=settings.API_V1_STR)
+app.include_router(scholarship_router, prefix=settings.API_V1_STR)
+app.include_router(event_router, prefix=settings.API_V1_STR)
+app.include_router(admin_router, prefix=settings.API_V1_STR)
+app.include_router(it_study_router, prefix=settings.API_V1_STR)
+app.include_router(plagiarism_router, prefix=settings.API_V1_STR)
 app.include_router(chat_router, prefix=settings.API_V1_STR)
+app.include_router(auth_router, prefix=settings.API_V1_STR)
 
 # =====================================================
 # LANGSERVE PLAYGROUND (tạm thời, sẽ thay bằng ReactJS)
@@ -87,8 +98,10 @@ def get_suggestions(agent_type: str):
 @app.on_event("startup")
 async def startup_event():
     from server.core.database import engine, Base
-    import server.models.jobs  # noqa
-    import server.models.conversations # noqa — ensure Conversation/Message models are registered
+    import server.models.jobs           # noqa
+    import server.models.conversations  # noqa
+    import server.models.analytics      # noqa
+    import server.models.scholarship    # noqa — Scholarship table
     Base.metadata.create_all(bind=engine)
 
     system_logger.info("=== HVNH Multi-Agent System khởi động ===")

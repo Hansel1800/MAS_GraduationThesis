@@ -8,6 +8,17 @@
 
 ## ⚡ Chạy Demo Nhanh
 
+### Cách 1: Chạy tự động tất cả dịch vụ (Khuyên dùng 🚀)
+
+Hệ thống có sẵn script tự động khởi chạy cùng lúc Backend, Frontend, Streamlit Dashboard và Ngrok:
+
+- **Trên Windows**: Mở Terminal gõ `.\start_all.bat` (hoặc đúp chuột vào file `start_all.bat`).
+- **Trên Mac / Linux / Git Bash / WSL**: Mở Terminal gõ `bash start_all.sh` (hoặc `./start_all.sh`).
+
+*Lưu ý: Để tắt toàn bộ, bạn chỉ cần đóng các cửa sổ Terminal vừa mở (với Windows) hoặc nhấn `Ctrl+C` tại cửa sổ đang chạy (với Mac/Linux).*
+
+### Cách 2: Chạy thủ công từng dịch vụ
+
 ```powershell
 # 1. Backend FastAPI (port 8000)
 $env:PYTHONPATH="d:\Graduation_Thesis"
@@ -94,14 +105,33 @@ flowchart LR
 
 ---
 
-## 🤖 Danh sách Agents (v4.0)
+## 🤖 Danh sách Agents (v5.0 - Academic Evolution)
 
 | Agent | Kiến trúc | Chức năng chính |
 |-------|----------|-----------------|
-| 💼 **Job Agent** | Actor-Critic | Phân tích CV, tìm việc sạch, **loại bỏ link rác** qua Critic. |
-| 📋 **Regulation Agent** | Compliance Guard | Trả lời quy chế, **đối soát bối cảnh sinh viên** để tránh nhầm khóa. |
-| 🎓 **Major Agent** | Career Counselor | Tư vấn ngành học, **Mentor định hướng** lộ trình 5 năm. |
+| 💼 **Job Agent** | Actor-Critic | Phân tích CV (**AI Cleaning**), tìm việc sạch, **loại bỏ link rác**. |
+| 📋 **Regulation Agent** | Compliance Guard | Trả lời quy chế, **đối soát bối cảnh sinh viên**. |
+| 🎓 **IT Study Agent** | Teacher-Guide | Trợ lý học tập CNTT, Multi-Agent **(Mentor - Reviewer)**. |
 | 🔬 **Research Agent** | Research Lab | Tìm paper, **Peer Review** độ tin cậy của tài liệu khoa học. |
+| ⚖️ **Plagiarism Agent** | Auditor | Kiểm tra đạo văn với **Hybrid Matching Metrics**. |
+| 🗓️ **Event Agent** | Action-Oriented | Tra cứu và **Đăng ký sự kiện trực tuyến** với hình ảnh minh họa từ MinIO. |
+
+---
+
+## 📚 Quản lý Tri thức & Đối soát (New v5.0)
+
+Hệ thống bổ sung 2 kho dữ liệu quan trọng phục vụ học tập và liêm chính học thuật:
+
+### 1. IT Study Knowledge Base (`it_knowledge_base`)
+- **Mục tiêu**: Lưu trữ toàn bộ giáo trình, bài giảng, đề thi CNTT của sinh viên.
+- **Cơ chế**: Dữ liệu được cấu trúc hóa dưới dạng Markdown trước khi index để Agent Mentor có thể trích dẫn chính xác số trang/chương.
+
+### 2. Academic Plagiarism Sources (`academic_sources`)
+- **Mục tiêu**: Database chứa các đồ án, bài báo khoa học mẫu để đối soát.
+- **Metrics Kiểm tra Đạo văn**:
+    - **Semantic Overlap**: Sử dụng Vector Search để tìm các tài liệu có ý tưởng tương đồng.
+    - **Exact String Alignment**: Sử dụng thuật toán `SequenceMatcher` để chỉ ra chính xác từng câu bị sao chép.
+    - **Báo cáo 3 bảng**: Tổng quan (%), Danh sách nguồn, Chi tiết đoạn văn trùng lặp.
 
 ---
 
@@ -240,17 +270,46 @@ Hệ thống sử dụng bộ lọc Regex kết hợp LLM để:
 
 ---
 
-### Dashboard Giám sát Dữ liệu
+## 📊 Hệ thống Giám sát & Quản trị (v6.0)
 
-Dùng Streamlit để theo dõi "sức khỏe" của toàn bộ hệ thống:
-- **Overview**: Thống kê số lượng văn bản, chunks trong ChromaDB.
-- **Vector Explorer**: Xem trực tiếp các chunk đã index và metadata đi kèm.
-- **File Browser**: Duyệt toàn bộ file `.pdf` gốc và `.md` đã được clean.
-- **Retrieval Test**: Thử nghiệm truy vấn Hybrid Search trực tiếp trên UI.
+Hệ thống được thiết kế với sự phân tách trách nhiệm (Separation of Concerns):
 
-```bash
-streamlit run dashboard/monitor.py
-```
+### 1. React Admin Portal (Business/CRUD Layer)
+Tích hợp trực tiếp tại `client/alothanh`, tập trung vào quản lý thực thể:
+- **User Management (CRUD)**: Quản lý thông tin sinh viên, phân quyền (Admin/Student).
+- **Event & Scholarship CRUD**: Quản trị viên trực tiếp tạo/sửa/xóa các sự kiện và học bổng.
+- **Application Oversight**: Xem chi tiết các đơn đăng ký sự kiện và học bổng từ sinh viên.
+
+### 2. Streamlit Analytics (Technical/Optimization Layer)
+Dành cho việc đánh giá hiệu năng AI và tối ưu hóa hệ thống:
+- **Token & Cost Analytics**: Theo dõi chi phí thực tế, dự báo ngân sách API.
+- **Agent Performance Monitoring**: Thống kê `Avg Latency`, `Success Rate` và lỗi của từng Agent.
+- **RAG Analytics**: Đánh giá độ chính xác của Vector Search, các truy vấn không có kết quả để bổ sung tri thức.
+
+---
+
+## 📅 Lộ trình Phát triển Tiếp theo (Roadmap 2026)
+
+### Giai đoạn 2: Full CRUD & Admin Portal (Hiện tại)
+- [ ] Triển khai CRUD Người dùng (Thêm/Sửa/Xóa sinh viên) trên React.
+- [ ] Xây dựng giao diện Quản lý Sự kiện (Admin tạo sự kiện mới).
+- [ ] Tích hợp bảo mật JWT và Phân quyền (RBAC) cho khu vực Admin.
+
+### Giai đoạn 3: Advanced Analytics & Agent Feedback
+- [ ] Ghi nhận Feedback (Thích/Không thích) từ người dùng để hiển thị trong Streamlit.
+- [ ] Xây dựng Dashboard so sánh chi phí giữa các mô hình (GPT-4o vs GPT-4o-mini).
+- [ ] Tự động cảnh báo qua Telegram khi chi phí vượt ngưỡng hoặc Agent gặp lỗi liên tục.
+
+### Giai đoạn 4: Hoàn thiện & Fix lỗi Agent
+- **Scholarship Agent**: Hoàn thiện form đăng ký học bổng và lưu trữ hồ sơ.
+- **IT Study Agent**: Tối ưu hóa luồng Mentor-Reviewer để trả lời chính xác mã nguồn.
+- **Job Agent**: Cải thiện thuật toán Matching và bộ lọc link rác (AI Auditor).
+
+### Giai đoạn 5: Tối ưu & Đóng gói
+- [ ] Tối ưu tốc độ RAG với Hybrid Search (BM25 + Vector).
+- [ ] Hoàn thiện tài liệu hướng dẫn sử dụng và báo cáo đồ án.
+
+---
 
 ---
 
@@ -340,25 +399,31 @@ curl -X POST http://localhost:8000/api/v1/agents/regulation/admin/deep-crawl-reg
 ```mermaid
 sequenceDiagram
     participant U as 👤 User
-    participant FE as ReactJS
-    participant BE as FastAPI
-    participant LG as LangGraph Agent
-    participant TV as Tavily Search
-    participant N8N as n8n + Firecrawl
+    participant FE as ReactJS (Frontend)
+    participant BE as FastAPI (Server)
+    participant FP as 📝 FileParser (Service)
+    participant DC as 🧠 DataCleaner (AI Service)
+    participant EE as ⚡ EmbeddingEngine (Service)
+    participant LG as 🤖 Job Agent (LangGraph)
 
-    U->>FE: Upload CV + input query
-    FE->>BE: POST /agents/job/evaluate/stream (multipart)
-    BE->>BE: Parse CV (pdfplumber)
-    BE->>LG: Invoke agent(cv_text, query)
-    LG->>TV: search_jobs_tool("AI Engineer")
-    TV-->>LG: 5 URL việc làm
-    LG->>N8N: scrape_jd_tool(url)
-    N8N->>N8N: Firecrawl → markdown JD
-    N8N-->>LG: JD text
-    LG->>LG: Phân tích CV vs JD
-    LG-->>BE: match_score, strengths, gaps
-    BE-->>FE: Streaming SSE token-by-token
-    FE-->>U: Hiển thị kết quả đánh giá
+    U->>FE: Upload CV + Input Query
+    FE->>BE: POST /agents/job/evaluate/stream
+    
+    rect rgb(240, 240, 240)
+    Note over BE, EE: High-End CV Processing Pipeline (Sequential)
+    BE->>FP: extract_text_from_bytes(file)
+    FP-->>BE: Raw Text (PaddleOCR fallback for scans)
+    BE->>DC: clean_text_to_markdown_with_llm(raw_text)
+    DC-->>BE: Structured Markdown (AI Cleaned)
+    BE->>EE: ingest_text_to_collection(user_cv_cache)
+    EE-->>BE: Chunks indexed in ChromaDB
+    end
+
+    BE->>LG: Invoke agent(cv_markdown, query)
+    Note over LG: Actor-Critic Loop (Search -> Scrape -> Critique)
+    LG-->>BE: Stream tokens (SSE)
+    BE-->>FE: SSE Stream
+    FE-->>U: Hiển thị kết quả đánh giá chi tiết
 ```
 
 ---

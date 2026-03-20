@@ -1,18 +1,22 @@
-const BASE_URL = "http://14.225.222.234:8000/api/v1";
+// const BASE_URL = "http://14.225.222.234:8000/api/v1";
+const BASE_URL = "http://localhost:8000/api/v1"; // Sử dụng localhost cho môi trường dev
 
 // Map frontend agent keys → correct server SSE streaming endpoints
 const AGENT_ENDPOINT_MAP: Record<string, string> = {
   chatbot: `${BASE_URL}/agents/regulation/chat/stream`,
   quydinh: `${BASE_URL}/agents/regulation/chat/stream`,
-  hocbong: `${BASE_URL}/agents/regulation/chat/stream`,
-  sukien: `${BASE_URL}/agents/regulation/chat/stream`,
+  hocbong: `${BASE_URL}/agents/scholarship/chat/stream`,
+  sukien: `${BASE_URL}/agents/event/chat/stream`,
   tailieu: `${BASE_URL}/agents/regulation/chat/stream`,
   nghiencuu: `${BASE_URL}/agents/research/research/chat/stream`,
-  tuyendung: `${BASE_URL}/agents/job/evaluate/stream`,      // FormData endpoint
-  tuvan: `${BASE_URL}/agents/major/chat/stream`,         // Major Advisor
+  tuyendung: `${BASE_URL}/agents/job/evaluate/stream`,
+  tuvan: `${BASE_URL}/agents/major/chat/stream`,
+  it_study: `${BASE_URL}/agents/it-study/chat/stream`,
+  plagiarism: `${BASE_URL}/agents/plagiarism/chat/stream`,
 };
 
-const JOB_AGENT_KEYS = new Set(["tuyendung"]);
+const JOB_AGENT_KEYS = new Set(["tuyendung", "it_study", "plagiarism"]);
+const FORM_AGENT_KEYS = new Set(["tuyendung", "it_study", "plagiarism", "sukien", "hocbong"]);
 
 /**
  * Sends a user message to the correct agent endpoint via SSE.
@@ -31,13 +35,14 @@ export async function streamUserMessage(
 
   let fetchInit: RequestInit;
 
-  if (JOB_AGENT_KEYS.has(agent)) {
-    // Job agent takes multipart/form-data
+  if (FORM_AGENT_KEYS.has(agent)) {
+    // Agents taking multipart/form-data
     const form = new FormData();
     form.append("query", message);
     form.append("chat_history", JSON.stringify(chatHistory));
-    if (file) {
-      form.append("cv_file", file);
+    if (file && JOB_AGENT_KEYS.has(agent)) {
+      const fileField = agent === "tuyendung" ? "cv_file" : "file";
+      form.append(fileField, file);
     }
     fetchInit = {
       method: "POST",
@@ -149,9 +154,6 @@ export async function saveChatMessage(conversationId: string, role: string, cont
   return res.ok ? await res.json() : null;
 }
 
-/**
- * Fetches suggested questions for a specific agent based on real data.
- */
 export async function getSuggestedQuestions(agent: string): Promise<string[]> {
   try {
     const res = await fetch(`${BASE_URL}/suggestions/${agent}`);
@@ -163,3 +165,18 @@ export async function getSuggestedQuestions(agent: string): Promise<string[]> {
     return [];
   }
 }
+
+/**
+ * --- ADMIN API ---
+ */
+
+export async function getAdminUsers() {
+  const res = await fetch(`${BASE_URL}/admin/users`);
+  return res.ok ? await res.json() : [];
+}
+
+export async function getAdminRegistrations() {
+  const res = await fetch(`${BASE_URL}/admin/registrations`);
+  return res.ok ? await res.json() : [];
+}
+

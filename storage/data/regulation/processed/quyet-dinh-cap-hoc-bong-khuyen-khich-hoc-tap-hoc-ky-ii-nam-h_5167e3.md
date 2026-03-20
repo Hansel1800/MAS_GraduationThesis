@@ -1,7 +1,7 @@
 ---
 title: Quyết định: Cấp học bổng khuyến khích học tập học kỳ II năm học 2024-2025
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/quyet-dinh-cap-hoc-bong-khuyen-khich-hoc-tap-hoc-ky-ii-nam-hoc-20242025-768.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/quyet-dinh-cap-hoc-bong-khuyen-khich-hoc-tap-hoc-ky-ii-nam-hoc-20242025-768.html](https://hvnh.edu.vn/ctsv/vn/hocbong/quyet-dinh-cap-hoc-bong-khuyen-khich-hoc-tap-hoc-ky-ii-nam-hoc-20242025-768.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

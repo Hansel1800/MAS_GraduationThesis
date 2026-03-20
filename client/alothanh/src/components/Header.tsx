@@ -22,7 +22,7 @@ const Header: React.FC = () => {
           className="w-8 h-8 object-contain shrink-0"
         />
         <h2 className="font-bold text-slate-800 dark:text-white text-sm sm:text-base leading-tight truncate hidden sm:block">
-          Hệ thống tư vấn học thuật BAV
+          Hệ thống hỗ trợ người học BAV
         </h2>
       </div>
 

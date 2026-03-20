@@ -1,7 +1,7 @@
 ---
 title: Học bổng toàn phần dành cho sinh viên - Sacombank “Ươm mầm cho những ước mơ” năm 2025 – chính thức mở đơn đăng ký!
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/hoc-bong-toan-phan-danh-cho-sinh-vien-sacombank-uom-mam-cho-nhung-uoc-mo-nam-2025-chinh-thuc-mo-don-dang-ky-811.html
-date: 12/03/2026 09:33
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/hoc-bong-toan-phan-danh-cho-sinh-vien-sacombank-uom-mam-cho-nhung-uoc-mo-nam-2025-chinh-thuc-mo-don-dang-ky-811.html](https://hvnh.edu.vn/ctsv/vn/hocbong/hoc-bong-toan-phan-danh-cho-sinh-vien-sacombank-uom-mam-cho-nhung-uoc-mo-nam-2025-chinh-thuc-mo-don-dang-ky-811.html)
@@ -37,10 +37,6 @@ Kết nối Cựu Sinh viên
 Cựu Sinh viên tiêu biểu
 
 TÂN SINH VIÊN
-
-HỘI CHỢ VIỆC LÀM 2026
-
-Jobfair hvnh 2026
 
 KhoaNewsNavigatorWebPart - Navigator xem tin tức (Khoa)
 

@@ -5,3 +5,4 @@ from .documents import Document, DocumentChunk
 from .feedback import MessageFeedback
 from .analytics import UsageEvent, Notification
 from .jobs import Job
+from .events import EventRegistration

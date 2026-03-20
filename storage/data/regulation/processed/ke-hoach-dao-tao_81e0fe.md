@@ -1,7 +1,7 @@
 ---
 title: Kế hoạch đào tạo
 source: https://hvnh.edu.vn/pdt/vn/thongbao#.
-date: 12/03/2026 09:36
+date: 19/03/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao#.](https://hvnh.edu.vn/pdt/vn/thongbao#.)
