@@ -9,7 +9,6 @@ const AGENT_ENDPOINT_MAP: Record<string, string> = {
   tailieu: `${BASE_URL}/agents/regulation/chat/stream`,
   nghiencuu: `${BASE_URL}/agents/research/research/chat/stream`,
   tuyendung: `${BASE_URL}/agents/job/evaluate/stream`,
-  tuvan: `${BASE_URL}/agents/major/chat/stream`,
   it_study: `${BASE_URL}/agents/it-study/chat/stream`,
   plagiarism: `${BASE_URL}/agents/plagiarism/chat/stream`,
 };

@@ -590,7 +590,7 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                                                       lop_khoa_hoc: (document.getElementById(`evt-field-${widgetData.event_id}-4`) as any)?.value || '',
                                                     };
                                                     try {
-                                                      const res = await fetch('http://localhost:8000/api/v1/agents/event/register', {
+                                                      const res = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:8000'}/api/v1/agents/event/register`, {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json' },
                                                         body: JSON.stringify(body),
@@ -649,7 +649,7 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                                                 ma_sinh_vien: (document.getElementById(`reminder-msv-${widgetData.event_id}`) as HTMLInputElement)?.value || "",
                                               };
                                               try {
-                                                const res = await fetch("http://14.225.222.234:8000/api/v1/agents/event/set-reminder", {
+                                                const res = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:8000'}/api/v1/agents/event/set-reminder`, {
                                                   method: "POST",
                                                   headers: { "Content-Type": "application/json" },
                                                   body: JSON.stringify(body),

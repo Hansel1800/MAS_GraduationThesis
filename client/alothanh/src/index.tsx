@@ -30,13 +30,14 @@ root.render(
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Protected: regular user */}
-      <Route path="/" element={<RequireAuth><App /></RequireAuth>} />
+      {/* Protected: regular user chat */}
+      <Route path="/chat" element={<RequireAuth><App /></RequireAuth>} />
 
       {/* Protected: admin only */}
       <Route path="/admin/*" element={<RequireAdmin><AdminApp /></RequireAdmin>} />
 
-      {/* Fallback */}
+      {/* Default: redirect to login */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   </BrowserRouter>
