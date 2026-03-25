@@ -1,29 +1,26 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { ChatSession } from "../types";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import MainChat from "../components/MainChat";
-import JobApplicationDashboard from "../components/JobApplicationDashboard";
-
-const HEADER_HEIGHT = 56; // px
-const SIDEBAR_MIN_WIDTH = 56; // px
-const SIDEBAR_MAX_WIDTH = 256; // px
-
 
 const App: React.FC = () => {
+  // Initialize with a default session immediately (avoids blank screen)
+  const defaultId = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Date.now().toString();
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [selectedAgent, setSelectedAgent] = useState("chatbot");
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<ChatSession[]>([
+    { id: defaultId, agent: "chatbot", title: "Đoạn chat mới" }
+  ]);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(defaultId);
 
-  // When clicking an agent, start a new session for that agent
-  const handleSelectAgent = (agent: string) => {
-    setSelectedAgent(agent);
-    startNewSession(agent);
-  };
-
-  const startNewSession = (agent: string) => {
-    const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString();
+  const startNewSession = useCallback((agent: string) => {
+    const newId = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString();
     const newSession: ChatSession = {
       id: newId,
       agent,
@@ -31,27 +28,37 @@ const App: React.FC = () => {
     };
     setSessions((prev) => [newSession, ...prev]);
     setSelectedSessionId(newId);
-  };
+    return newId;
+  }, []);
 
-  const updateSessionTitle = (sessionId: string, newTitle: string) => {
+  // When clicking an agent, start a new session for that agent
+  const handleSelectAgent = useCallback((agent: string) => {
+    setSelectedAgent(agent);
+    startNewSession(agent);
+  }, [startNewSession]);
+
+  const updateSessionTitle = useCallback((sessionId: string, newTitle: string) => {
     setSessions((prev) =>
       prev.map((s) => (s.id === sessionId ? { ...s, title: newTitle } : s))
     );
-  };
+  }, []);
 
-  const handleSelectSession = (id: string) => {
-    const session = sessions.find(s => s.id === id);
-    if (session) {
-      setSelectedAgent(session.agent);
-      setSelectedSessionId(id);
-    }
-  };
+  const handleSelectSession = useCallback((id: string) => {
+    setSessions((prev) => {
+      const session = prev.find(s => s.id === id);
+      if (session) {
+        setSelectedAgent(session.agent);
+        setSelectedSessionId(id);
+      }
+      return prev;
+    });
+  }, []);
 
-  // Load sessions from localStorage and DB on mount
+  // Try to load sessions from localStorage on mount (non-blocking, enhances with history)
   React.useEffect(() => {
     const loadSessions = async () => {
       let allSessions: ChatSession[] = [];
-      
+
       // 1. Try Loading from DB
       try {
         const { getConversationList } = await import("../apis/chatApi");
@@ -59,34 +66,36 @@ const App: React.FC = () => {
         if (dbSessions && dbSessions.length > 0) {
           allSessions = dbSessions.map((s: any) => ({
             id: s.id,
-            agent: s.agent_code,
-            title: s.title
+            agent: s.agent_code || "chatbot",
+            title: s.title || "Đoạn chat"
           }));
         }
       } catch (e) {
-        console.error("Failed to load from DB", e);
+        console.warn("Failed to load from DB:", e);
       }
 
-      // 2. Load from localStorage as fallback/cache
-      const saved = localStorage.getItem("bav_chat_sessions");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          // Merge or prefer DB? Usually prefer DB. 
-          // For now, if DB failed, use local.
-          if (allSessions.length === 0) allSessions = parsed;
-        } catch (e) {
-          console.error("Failed to parse local sessions", e);
+      // 2. Load from localStorage as fallback
+      if (allSessions.length === 0) {
+        const saved = localStorage.getItem("bav_chat_sessions");
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              allSessions = parsed;
+            }
+          } catch (e) {
+            console.warn("Failed to parse local sessions:", e);
+          }
         }
       }
 
+      // 3. If we found saved sessions, replace the default one
       if (allSessions.length > 0) {
         setSessions(allSessions);
         setSelectedSessionId(allSessions[0].id);
-        setSelectedAgent(allSessions[0].agent);
-      } else {
-        startNewSession("chatbot");
+        setSelectedAgent(allSessions[0].agent || "chatbot");
       }
+      // If no sessions found, keep the default one created at init
     };
 
     loadSessions();

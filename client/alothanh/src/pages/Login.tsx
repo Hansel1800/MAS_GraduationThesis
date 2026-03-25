@@ -27,7 +27,13 @@ const Login: React.FC = () => {
             });
 
             if (!res.ok) {
-                const errData = await res.json().catch(() => ({ detail: "Đăng nhập thất bại" }));
+                // Chỉ gọi json() một lần, nếu fail thì gán lỗi
+                let errData;
+                try {
+                    errData = await res.json();
+                } catch (e) {
+                    errData = { detail: "Đăng nhập thất bại" };
+                }
                 setError(errData.detail || "Email hoặc mật khẩu không đúng");
                 setLoading(false);
                 return;
@@ -46,9 +52,10 @@ const Login: React.FC = () => {
             if (data.role === "admin") {
                 navigate("/admin");
             } else {
-                navigate("/");
+                navigate("/chat");
             }
         } catch (err) {
+            console.error("Login error:", err);
             setError("Không thể kết nối đến máy chủ. Vui lòng thử lại.");
             setLoading(false);
         }

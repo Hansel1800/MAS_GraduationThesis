@@ -26,6 +26,7 @@ origins = [
     "http://localhost",
     "http://localhost:8501",  # Streamlit
     "http://localhost:3000",  # React
+    "http://localhost:3001",  # React (alternate port)
     "http://localhost:5173",  # Vite
     "http://14.225.222.234:3000",
 ]
