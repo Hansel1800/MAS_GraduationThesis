@@ -10,8 +10,9 @@ from server.routers.it_study_router import router as it_study_router
 from server.routers.bav_plagiarism_router import router as plagiarism_router
 from server.routers.bav_scholarship_router import router as scholarship_router
 from server.routers.bav_event_router import router as event_router
-from server.routers.admin_router import router as admin_router
+from server.routers.admin import router as admin_router
 from server.routers.auth_router import router as auth_router
+from server.routers.data_pipeline_router import router as pipeline_router
 from server.agents.bav_research_agent import create_research_chain
 
 app = FastAPI(
@@ -54,6 +55,7 @@ app.include_router(it_study_router, prefix=settings.API_V1_STR)
 app.include_router(plagiarism_router, prefix=settings.API_V1_STR)
 app.include_router(chat_router, prefix=settings.API_V1_STR)
 app.include_router(auth_router, prefix=settings.API_V1_STR)
+app.include_router(pipeline_router, prefix=f"{settings.API_V1_STR}/pipeline", tags=["Data Pipeline"])
 
 # =====================================================
 # LANGSERVE PLAYGROUND (tạm thời, sẽ thay bằng ReactJS)

@@ -1,7 +1,7 @@
 ---
 title: Thông báo: Chương trình học bổng của HD SAISON năm 2025
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:02
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html](https://hvnh.edu.vn/ctsv/vn/hocbong/thong-bao-chuong-trinh-hoc-bong-cua-hd-saison-nam-2025-831.html)
@@ -56,15 +56,15 @@ Email *
 
 Tin khác
 
-Thông báo V.v kiểm tra danh sách sinh viên đủ điều kiện được xét học bổng KKHT học kỳ 1 năm học 2025 – 2026
+Danh sách sinh viên được nhận Học bổng xã hội năm học 2025-2026
 
-Thông báo: Về việc xét cấp học bổng khuyến khích học tập Hệ chất lượng cao và Hệ quốc tế
+Quyết định về việc cấp học bổng khuyến khích học tập học kỳ 1 năm học 2025 – 2026
 
-Học bổng toàn phần dành cho sinh viên - Sacombank “Ươm mầm cho những ước mơ” năm 2025 – chính thức mở đơn đăng ký!
+Thông báo về việc kiểm tra danh sách sinh viên dự kiến được nhận Học bổng xã hội năm 2025.
 
-[BAV] Học bổng mb the best of mb chasing 2025 chính thức mở đơn với giá trị 10 - 30 triệu vnđ/sinh viên cùng format tuyển chọn hoàn toàn mới - MB fast track 2025: Vào nghề siêu tốc
+Thông báo V.v kiểm tra danh sách sinh viên dự kiến được học bổng KKHT học kỳ 1 năm học 2025 – 2026
 
-Thông báo: Về việc nộp hồ sơ xét Học bổng Xã hội năm học 2025-2026
+Quyết định về việc ban hành Quy định về mức xét cấp học bổng khuyến khích học tập năm học 2025 – 2026
 
 Trang Facebook của tôi
 

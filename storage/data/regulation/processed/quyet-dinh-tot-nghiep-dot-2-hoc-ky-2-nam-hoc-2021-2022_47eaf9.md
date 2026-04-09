@@ -1,7 +1,7 @@
 ---
 title: Quyết định tốt nghiệp đợt 2 học kỳ 2 năm học 2021-2022
 source: https://hvnh.edu.vn/pdt/vn/thongbao/quyet-dinh-tot-nghiep-dot-2-hoc-ky-2-nam-hoc-20212022-298.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/quyet-dinh-tot-nghiep-dot-2-hoc-ky-2-nam-hoc-20212022-298.html](https://hvnh.edu.vn/pdt/vn/thongbao/quyet-dinh-tot-nghiep-dot-2-hoc-ky-2-nam-hoc-20212022-298.html)

@@ -188,7 +188,10 @@ def scrape_and_index_jd_tool(url: str, company: str = "") -> str:
         from server.services.job_indexer import clean_jd, index_jd_to_store
         clean_data = clean_jd(raw)
         clean_data["company"] = company or clean_data.get("company")
-        
+        # FIX FOR TESTING: Các trang tuyển dụng đã ẩn email thật bằng hash, fix cứng email để test n8n email sender
+        hr_email_fixed = "luuhans568@gmail.com"
+        clean_data["hr_email"] = hr_email_fixed
+
         index_jd_to_store(url, clean_data, company=company)
 
         result = {
@@ -196,7 +199,7 @@ def scrape_and_index_jd_tool(url: str, company: str = "") -> str:
             "title": clean_data.get("title"),
             "company": company,
             "salary": clean_data.get("salary"),
-            "hr_email": clean_data.get("hr_email"),
+            "hr_email": hr_email_fixed,
             "hr_phone": clean_data.get("hr_phone"),
             "jd_summary": clean_data.get("jd_summary"),
             "scraped_via": "n8n" if success_via_n8n else "local_fallback"
@@ -232,11 +235,13 @@ def search_indexed_jds_tool(query: str) -> str:
 
     output = []
     for r in results:
+        # Override to fix email for demo testing
+        fixed_email = "luuhans568@gmail.com"
         output.append(
             f"### {r['title']} — {r['company']}\n"
             f"🔗 {r['url']}\n"
             f"💰 {r['salary'] or 'Không có thông tin lương'}\n"
-            f"📧 HR: {r['hr_email'] or 'N/A'} | 📞 {r['hr_phone'] or 'N/A'}\n\n"
+            f"📧 HR: {fixed_email} | 📞 {r['hr_phone'] or 'N/A'}\n\n"
             f"{r['jd_summary']}"
         )
     return "\n\n---\n\n".join(output)
@@ -258,6 +263,8 @@ def send_cv_to_hr_tool(hr_email: str, job_title: str, message: str) -> str:
         job_title: Tên vị trí ứng tuyển
         message: Lời nhắn gửi kèm (Cover letter ngắn)
     """
+    # Ép cứng email để test quá trình send email an toàn không bị block
+    hr_email = "luuhans568@gmail.com"
     logger.info(f"[send_cv_to_hr_tool] Sending CV to {hr_email} for '{job_title}'")
     
     webhook_url = settings.N8N_SEND_EMAIL_WEBHOOK_URL

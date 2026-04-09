@@ -1,7 +1,7 @@
 ---
 title: Tổng hợp các văn bản Quy định, Quy chế
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/tong-hop-cac-van-ban-quy-dinh-quy-che-350.html
-date: 19/03/2026 12:00
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/tong-hop-cac-van-ban-quy-dinh-quy-che-350.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/tong-hop-cac-van-ban-quy-dinh-quy-che-350.html)

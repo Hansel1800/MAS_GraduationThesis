@@ -2,10 +2,10 @@
 API Router cho Agent Nghiên cứu Khoa học + Document Processing.
 """
 import json
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, List
 from server.agents.bav_research_agent import chat_with_research_agent, stream_research_agent
 from server.agents.tools.research_tools import (
     summarize_url_tool,
@@ -17,6 +17,7 @@ from server.services.document_processor import (
     process_batch,
     get_collection_stats,
 )
+from server.core.minio_client import minio_client
 from server.core.logging_config import setup_logger
 
 logger = setup_logger("api.bav_research_agent")
@@ -316,3 +317,85 @@ async def compare_papers_endpoint(request: CompareRequest):
     except Exception as e:
         logger.error(f"[API] compare lỗi: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# =====================================================
+# ADMIN: Upload tài liệu NCKH vào ChromaDB
+# =====================================================
+@router.post("/admin/ingest", summary="[Admin] Upload bài báo/đề tài NCKH vào ChromaDB")
+async def ingest_research_document(
+    file: UploadFile = File(..., description="File PDF/DOCX bài báo, đề tài, paper NCKH"),
+    title: str = Form("", description="Tiêu đề bài báo / đề tài (nếu biết)"),
+    author: str = Form("", description="Tên tác giả"),
+    year: str = Form("", description="Năm công bố"),
+    topic: str = Form("general", description="Chủ đề: fintech / ngan_hang / kinh_te / cong_nghe / ..."),
+    doc_type: str = Form("research_paper", description="Loại: research_paper / de_tai / tap_chi / luan_van"),
+    chunk_size: int = Form(800),
+):
+    """
+    Upload tài liệu NCKH vào ChromaDB `nghien_cuu_khoa_hoc`.
+    Research Agent sẽ sử dụng để hỗ trợ sinh viên tìm tài liệu nghiên cứu.
+
+    Hỗ trợ: PDF, DOCX, TXT.
+    """
+    try:
+        from server.services.data_pipeline import quick_ingest
+
+        raw_bytes    = await file.read()
+        filename     = file.filename or "document"
+        content_type = file.content_type or "application/octet-stream"
+        doc_title    = title or filename.replace(".pdf","").replace(".docx","").replace(".doc","").replace(".txt","")
+
+        logger.info(f"[Research Ingest] Đang xử lý: {filename} ({len(raw_bytes)} bytes)")
+
+        # 1️⃣ Upload lên MinIO (lưu trữ file gốc)
+        minio_object = f"{topic}/{filename}"
+        minio_url = minio_client.upload_bytes(
+            bucket_name="research-papers",
+            object_name=minio_object,
+            data=raw_bytes,
+            content_type=content_type,
+        )
+        logger.info(f"[Research Ingest] MinIO: {minio_url or 'FAILED'}")
+
+        # 2️⃣ Embed vào ChromaDB (vector search)
+        outcome = quick_ingest(
+            collection_name="nghien_cuu_khoa_hoc",
+            source=f"research/{topic}/{filename}",
+            doc_type=doc_type,
+            raw_bytes=raw_bytes,
+            filename=filename,
+            extra_metadata={
+                "title":     doc_title,
+                "author":    author,
+                "year":      year,
+                "topic":     topic,
+                "doc_type":  doc_type,
+                "filename":  filename,
+                "agent":     "research",
+                "minio_url": minio_url or "",
+            },
+            chunk_size=chunk_size,
+            chunk_overlap=100,
+        )
+
+        if outcome.get("status") == "committed":
+            logger.info(f"[Research Ingest] ✅ {filename} → {outcome.get('chunks_committed')} chunks")
+            return {
+                "status":          "✅ success",
+                "file":            filename,
+                "title":           doc_title,
+                "chunks_committed": outcome.get("chunks_committed", 0),
+                "collection":      "nghien_cuu_khoa_hoc",
+                "minio_url":       minio_url,
+                "minio_bucket":    "research-papers",
+                "note": "File đã lưu tại MinIO và được index vào ChromaDB.",
+            }
+        else:
+            raise HTTPException(422, f"Pipeline lỗi: {outcome.get('message', 'unknown')}")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[Research Ingest] Lỗi: {e}")
+        raise HTTPException(500, str(e))

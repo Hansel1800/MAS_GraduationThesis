@@ -1,7 +1,7 @@
 ---
 title: Văn bản - Biểu mẫu
 source: https://hvnh.edu.vn/pdt/vn/VBBM/Mau-van-ban-bieu-mau-291.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/VBBM/Mau-van-ban-bieu-mau-291.html](https://hvnh.edu.vn/pdt/vn/VBBM/Mau-van-ban-bieu-mau-291.html)

@@ -12,7 +12,9 @@ interface Message {
   sender: "user" | "bot";
   text: string;
   streaming?: boolean;
+  toolStatus?: string | null;
   sources?: string[];
+  toolCalls?: any[];
   feedback?: "up" | "down";
 }
 
@@ -117,8 +119,14 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
           const dbMsgs = detail.messages.map((m: any, idx: number) => ({
             id: idx + 1,
             sender: m.role === "assistant" || m.role === "bot" ? "bot" : "user",
-            text: m.content
+            text: m.content,
+            sources: m.retrieved_context || [],
+            toolCalls: m.tool_calls || []
           }));
+          if (dbMsgs.length > 0 && dbMsgs[0].sender === "user") {
+            dbMsgs.unshift({ id: 0, sender: "bot", text: getBotGreeting(agent) });
+            dbMsgs.forEach((m: any, idx: number) => m.id = idx + 1);
+          }
           setAllMessages((prev) => ({ ...prev, [sessionId]: dbMsgs }));
         } else {
           // Fallback to localStorage if DB empty or failed
@@ -250,12 +258,12 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
           return { ...prev, [sessionId]: msgs };
         });
       },
-      (sources) => {
+      (sources, toolCalls) => {
         setAllMessages((prev) => {
           const msgs = [...(prev[sessionId] ?? [])];
           const last = msgs[msgs.length - 1];
           if (last?.streaming) {
-            msgs[msgs.length - 1] = { ...last, streaming: false, sources };
+            msgs[msgs.length - 1] = { ...last, streaming: false, sources, toolCalls };
 
             // RELIABLE WORKSPACE SYNC: Parse <job_metadata> tag
             const metadataMatch = last.text.match(/<job_metadata>([\s\S]*?)<\/job_metadata>/);
@@ -288,9 +296,10 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
               }
             }
 
-            // Save final bot response to DB for persistence
+            // Save final bot response to DB for persistence including tool calls and context
             import("../apis/chatApi").then(api => {
-              api.saveChatMessage(sessionId, "bot", last.text).catch(err => console.error("DB Bot save failed:", err));
+              api.saveChatMessage(sessionId, "bot", last.text, toolCalls, sources)
+                .catch(err => console.error("DB Bot save failed:", err));
             });
           }
           return { ...prev, [sessionId]: msgs };
@@ -313,7 +322,18 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
         });
         isStreaming.current = false;
       },
-      file
+      file,
+      // onToolStatus
+      (status) => {
+        setAllMessages((prev) => {
+          const msgs = [...(prev[sessionId] ?? [])];
+          const last = msgs[msgs.length - 1];
+          if (last?.streaming) {
+            msgs[msgs.length - 1] = { ...last, toolStatus: status };
+          }
+          return { ...prev, [sessionId]: msgs };
+        });
+      }
     );
   };
 
@@ -384,6 +404,12 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                               <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "0ms" }} />
                               <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "150ms" }} />
                               <span className="size-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: "300ms" }} />
+                            </div>
+                          )}
+
+                          {msg.toolStatus && (
+                            <div className="mt-2 text-[13px] text-slate-500 italic bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                              {msg.toolStatus}
                             </div>
                           )}
 
@@ -684,7 +710,40 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                           {/* Workspace Trigger Button within the message content if email detected */}
                           {!msg.streaming && agent === "tuyendung" && msg.text.includes("@") && (
                             <button
-                              onClick={() => setWorkspaceOpen(true)}
+                              onClick={() => {
+                                const metadataMatch = msg.text.match(/<job_metadata>([\s\S]*?)<\/job_metadata>/);
+                                if (metadataMatch) {
+                                  try {
+                                    let jsonStr = metadataMatch[1].trim();
+                                    jsonStr = jsonStr.replace(/^```json\s*|```$/g, "").trim();
+                                    const data = JSON.parse(jsonStr);
+                                    setWorkspaceData({
+                                      title: data.title || data.position || "Vị trí ứng tuyển",
+                                      company: data.company || "Công ty",
+                                      matchScore: data.match_score || data.matchScore || 0,
+                                      jdSummary: data.jd_summary || data.jdSummary || "Phân tích JD chi tiết...",
+                                      hrEmail: data.hr_email || data.hrEmail || "",
+                                      suggestedLetter: data.suggested_letter || data.suggestedLetter || "",
+                                    });
+                                  } catch (e) {
+                                    console.error("Failed to parse metadata", e);
+                                  }
+                                } else {
+                                  const emailMatch = msg.text.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/);
+                                  const scoreMatch = msg.text.match(/(\d+)\/100/);
+                                  if (emailMatch) {
+                                    setWorkspaceData(prevWS => ({
+                                      ...prevWS,
+                                      title: "Vị trí ứng tuyển (Chưa rõ)",
+                                      company: "N/A",
+                                      jdSummary: "Vui lòng xem chi tiết trên khung chat.",
+                                      hrEmail: emailMatch[0],
+                                      matchScore: scoreMatch ? parseInt(scoreMatch[1]) : 85
+                                    }));
+                                  }
+                                }
+                                setWorkspaceOpen(true);
+                              }}
                               className="mt-2 flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl text-xs font-bold transition-all border border-primary/20 w-fit"
                             >
                               <span className="material-symbols-outlined text-[18px]">rocket_launch</span>

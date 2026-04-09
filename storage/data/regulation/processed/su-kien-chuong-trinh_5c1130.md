@@ -1,7 +1,7 @@
 ---
 title: Sự kiện - Chương trình
 source: https://hvnh.edu.vn/ctsv/vn/sukien-chuongtrinh
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/sukien-chuongtrinh](https://hvnh.edu.vn/ctsv/vn/sukien-chuongtrinh)

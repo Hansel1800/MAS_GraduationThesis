@@ -1,7 +1,7 @@
 ---
 title: Quy chế đào tạo đại học (áp dụng cho các khóa tuyển sinh từ năm 2021)
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-ap-dung-cho-cac-khoa-tuyen-sinh-tu-nam-2021-288.html
-date: 19/03/2026 12:00
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-ap-dung-cho-cac-khoa-tuyen-sinh-tu-nam-2021-288.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-che-dao-tao-dai-hoc-ap-dung-cho-cac-khoa-tuyen-sinh-tu-nam-2021-288.html)

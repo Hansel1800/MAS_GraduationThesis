@@ -3,12 +3,34 @@ import { ChatSession } from "../types";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import MainChat from "../components/MainChat";
+import ChatHistoryModal from "../components/ChatHistoryModal";
+
+// Helper function to generate valid UUID v4 even on non-secure http:// contexts
+function generateUUID() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0, v = c === 'x' ? r : ((r & 0x3) | 0x8);
+    return v.toString(16);
+  });
+}
+
+// Agent metadata for modal display
+const AGENT_MAP: Record<string, { label: string; icon: string }> = {
+  chatbot:     { label: "Hỏi đáp chung",          icon: "chat_bubble" },
+  quydinh:     { label: "Quy định & Quy chế",     icon: "gavel" },
+  hocbong:     { label: "Học bổng sinh viên",      icon: "school" },
+  nghiencuu:   { label: "Nghiên cứu khoa học",     icon: "magnification_small" },
+  tuyendung:   { label: "Tuyển dụng & Việc làm",   icon: "person_search" },
+  sukien:      { label: "Sự kiện & Hội thảo",      icon: "event_upcoming" },
+  it_study:    { label: "Hỗ trợ học tập",          icon: "terminal" },
+  plagiarism:  { label: "Kiểm tra đạo văn",        icon: "balance" },
+};
 
 const App: React.FC = () => {
   // Initialize with a default session immediately (avoids blank screen)
-  const defaultId = typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : Date.now().toString();
+  const defaultId = generateUUID();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [selectedAgent, setSelectedAgent] = useState("chatbot");
@@ -17,10 +39,11 @@ const App: React.FC = () => {
   ]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(defaultId);
 
+  // Chat History Modal state
+  const [historyModalAgent, setHistoryModalAgent] = useState<string | null>(null);
+
   const startNewSession = useCallback((agent: string) => {
-    const newId = typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : Date.now().toString();
+    const newId = generateUUID();
     const newSession: ChatSession = {
       id: newId,
       agent,
@@ -44,14 +67,15 @@ const App: React.FC = () => {
   }, []);
 
   const handleSelectSession = useCallback((id: string) => {
-    setSessions((prev) => {
-      const session = prev.find(s => s.id === id);
-      if (session) {
-        setSelectedAgent(session.agent);
-        setSelectedSessionId(id);
-      }
-      return prev;
-    });
+    const session = sessions.find(s => s.id === id);
+    if (session) {
+      setSelectedAgent(session.agent);
+      setSelectedSessionId(id);
+    }
+  }, [sessions]);
+
+  const handleOpenHistory = useCallback((agentKey: string) => {
+    setHistoryModalAgent(agentKey);
   }, []);
 
   // Try to load sessions from localStorage on mount (non-blocking, enhances with history)
@@ -108,6 +132,8 @@ const App: React.FC = () => {
     }
   }, [sessions]);
 
+  const modalAgentInfo = historyModalAgent ? AGENT_MAP[historyModalAgent] : null;
+
   return (
     <div className="flex h-screen w-full bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 antialiased overflow-hidden">
       <Sidebar
@@ -118,6 +144,7 @@ const App: React.FC = () => {
         sessions={sessions}
         selectedSessionId={selectedSessionId}
         onSelectSession={handleSelectSession}
+        onOpenHistory={handleOpenHistory}
       />
       <main className="flex-1 flex flex-col bg-background-light dark:bg-background-dark relative overflow-hidden">
         <Header />
@@ -130,6 +157,21 @@ const App: React.FC = () => {
           />
         )}
       </main>
+
+      {/* Chat History Modal */}
+      {historyModalAgent && modalAgentInfo && (
+        <ChatHistoryModal
+          isOpen={true}
+          onClose={() => setHistoryModalAgent(null)}
+          agentKey={historyModalAgent}
+          agentLabel={modalAgentInfo.label}
+          agentIcon={modalAgentInfo.icon}
+          sessions={sessions}
+          selectedSessionId={selectedSessionId}
+          onSelectSession={handleSelectSession}
+          onNewChat={() => handleSelectAgent(historyModalAgent)}
+        />
+      )}
     </div>
   );
 };

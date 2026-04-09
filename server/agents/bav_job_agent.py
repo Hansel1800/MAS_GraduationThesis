@@ -106,12 +106,15 @@ Cấu trúc:
 
 CRITIC_PROMPT = """Bạn là Chuyên gia Kiểm định Tìm kiếm (Search Auditor Sub-Agent).
 Nhiệm vụ của bạn là kiểm tra kết quả từ `search_jobs_tool` để đảm bảo:
-1. **KHÔNG** chứa các trang danh sách tổng hợp (Aggregator, Listicles). Ví dụ: "100 jobs...", "Danh sách việc làm...".
-2. **CÓ** đúng tên Công ty cụ thể cho từng vị trí.
-3. **CÓ** link bài gốc (JD) thay vì link trang search.
+1. Kết quả có ít nhất 1-2 job cụ thể với tên công ty rõ ràng (không chỉ toàn trang tổng hợp).
+2. Có link dẫn tới job description thực sự.
 
-Nếu kết quả trả về đa số là rác (aggregate list), hãy trả về: "REJECT: [Lý do]".
-Nếu kết quả tốt, hãy trả về: "APPROVED".
+CHI tiếu chuẩn APPROVE:
+- Nếu có ít nhất 1 kết quả có tên công ty cụ thể và link job rõ ràng → "APPROVED"
+- Chỉ REJECT nếu TẨT CẢ kết quả đều là trang tổng hợp và không có bất kỳ job cụ thể nào.
+
+Nếu kết quả có thể dùng được (dù có một số aggregator), hãy trả về: "APPROVED"
+Nếu kết quả hoàn toàn vô dụng, hãy trả về: "REJECT: [Lý do ngắn gọn]"
 """
 
 
@@ -181,10 +184,12 @@ def post_tool_router(state: BavAgentState) -> Literal["critic", "agent"]:
     # Sau khi tools chạy, LUÔN qua Critic để kiểm duyệt
     return "critic"
 
-def critic_router(state: BavAgentState) -> Literal["agent", "end"]:
-    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
-        return "agent" # Quay lại sửa sai
-    return "end"
+def critic_router(state: BavAgentState) -> Literal["agent"]:
+    # LUÔN LUÔN trả về "agent".
+    # - Nếu Critic REJECT: Agent sẽ thấy thông báo lỗi và thử tìm query khác.
+    # - Nếu Critic APPROVE (hoặc hết retry): Agent sẽ thấy data từ Tools và TỔNG HỢP câu trả lời thật cho user.
+    # (Tuyệt đối không được return "end" ở đây vì sẽ làm hệ thống dừng đột ngột mà chưa trả lời user).
+    return "agent"
 
 def create_bav_agent_graph():
     wf = StateGraph(BavAgentState)
@@ -249,9 +254,19 @@ async def stream_evaluate_cv_vs_jd(query: str, cv_text: str, chat_history: list 
             tool_name = event.get("name", "unknown")
             tool_input = event["data"].get("input", {})
             logger.info(f"[Stream] Tool call: {tool_name}")
+
+            # Ánh xạ tool name → message thân thiện cho user
+            friendly = {
+                "search_jobs_tool":        "🔍 Đang tìm kiếm việc làm phù hợp...",
+                "scrape_and_index_jd_tool": "📄 Đang đọc chi tiết Job Description...",
+                "search_indexed_jds_tool":  "🧠 Đang phân tích độ phù hợp CV...",
+                "send_cv_to_hr_tool":       "📧 Đang gửi CV tới HR...",
+            }.get(tool_name, f"⏳ Đang xử lý: {tool_name}...")
+
             td = {
                 "type": "tool_start",
                 "tool": tool_name,
+                "friendly_message": friendly,
                 "args": {k: str(v)[:100] for k, v in tool_input.items()} if isinstance(tool_input, dict) else {}
             }
             yield td

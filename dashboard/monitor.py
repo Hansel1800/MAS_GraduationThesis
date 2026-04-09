@@ -1,202 +1,445 @@
+"""
+HVNH — Data Monitor Dashboard v2.1 (Light Theme)
+"""
 import streamlit as st
 import pandas as pd
 import chromadb
-import sys
-import os
-from sqlalchemy import create_engine, text
-import plotly.express as px
+import httpx
+import sys, os
 from datetime import datetime
 
-# Add project root to path
-sys.path.append(os.getcwd())
-
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 from server.core.config import settings
-from server.services.data_persistence import list_files
 
-# Page config
 st.set_page_config(
-    page_title="HVNH - Data Monitoring Dashboard",
-    page_icon="📊",
-    layout="wide"
+    page_title="HVNH — Vector DB Monitor",
+    page_icon="🧠",
+    layout="wide",
 )
 
-# --- CONNECTIONS ---
-@st.cache_resource
-def get_chroma_client():
-    return chromadb.HttpClient(host=settings.CHROMA_DB_HOST, port=settings.CHROMA_DB_PORT)
-
-@st.cache_resource
-def get_db_engine():
-    return create_engine(settings.DATABASE_URL)
-
-chroma_client = get_chroma_client()
-db_engine = get_db_engine()
-
-# --- CSS ---
+# ── Light Theme CSS ───────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    .main-header {
-        background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 100%);
-        padding: 1.5rem;
-        border-radius: 10px;
+    /* Nền tổng thể trắng */
+    .stApp { background-color: #f8fafc; }
+
+    /* Header gradient xanh nhạt */
+    .dashboard-header {
+        background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 50%, #60a5fa 100%);
+        padding: 1.5rem 2rem;
+        border-radius: 16px;
         color: white;
-        margin-bottom: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 20px rgba(59,130,246,0.3);
     }
-    .metric-card {
-        background: #f8fafc;
+    .dashboard-header h1 { margin:0; font-size:2rem; font-weight:800; }
+    .dashboard-header p  { margin:4px 0 0; opacity:0.85; font-size:14px; }
+
+    /* Metric cards */
+    div[data-testid="stMetric"] {
+        background: white;
         border: 1px solid #e2e8f0;
-        padding: 1rem;
-        border-radius: 8px;
-        text-align: center;
+        border-radius: 12px;
+        padding: 1rem 1.5rem;
+        box-shadow: 0 1px 8px rgba(0,0,0,0.06);
     }
+    div[data-testid="stMetricValue"] { color: #1d4ed8; font-weight: 800; }
+    div[data-testid="stMetricLabel"] { color: #64748b; font-size: 13px; }
+
+    /* Collection cards */
+    .col-card {
+        background: white;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 18px;
+        margin: 6px 0;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: box-shadow 0.2s;
+    }
+    .col-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .col-card-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+    .col-card-agent { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    .col-card-count { font-size: 38px; font-weight: 900; color: #1e293b; line-height: 1; }
+    .col-card-label { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .badge-ok    { background:#dcfce7; color:#16a34a; padding:3px 10px;
+                   border-radius:20px; font-size:11px; font-weight:600;
+                   display:inline-block; margin-top:8px; }
+    .badge-empty { background:#fee2e2; color:#dc2626; padding:3px 10px;
+                   border-radius:20px; font-size:11px; font-weight:600;
+                   display:inline-block; margin-top:8px; }
+
+    /* Chunk cards */
+    .chunk-box {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #3b82f6;
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 8px 0;
+        font-size: 13px;
+        color: #1e293b;
+    }
+
+    /* Search result cards */
+    .result-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 8px 0;
+        box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .result-rank  { font-size: 22px; font-weight: 800; color: #1d4ed8; }
+    .result-file  { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .result-score { font-size: 12px; color: #64748b; }
+    .result-body  { color: #374151; font-size: 13px; line-height: 1.6;
+                    margin-top: 8px; white-space: pre-wrap; }
+
+    /* Tab bar */
+    .stTabs [data-baseweb="tab-list"] {
+        background: white;
+        border-radius: 10px;
+        padding: 4px;
+        border: 1px solid #e2e8f0;
+    }
+    .stTabs [data-baseweb="tab"] { border-radius: 8px; }
+
+    /* Buttons */
+    .stButton > button {
+        background: #1d4ed8;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    .stButton > button:hover { background: #1e40af; }
+
+    /* Sidebar */
+    section[data-testid="stSidebar"] { background: #f1f5f9; }
+
+    /* Expander */
+    div[data-testid="stExpander"] {
+        background: white;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px;
+    }
+
+    /* Dataframe */
+    .stDataFrame { border: 1px solid #e2e8f0; border-radius: 10px; }
+
+    /* Divider */
+    hr { border-color: #e2e8f0; }
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="main-header"><h1>📊 HVNH - Giám sát Dữ liệu</h1><p>Theo dõi chất lượng trích xuất, số lượng chunks và trạng thái nạp dữ liệu</p></div>', unsafe_allow_html=True)
+API_BASE = "http://localhost:8000/api/v1"
 
-# --- SIDEBAR ---
-with st.sidebar:
-    st.image("https://hvnh.edu.vn/pdt/vn/home.html", width=100) # Placeholder or actual logo if possible
-    st.title("⚙️ Cấu hình")
-    collection_name = st.selectbox("Collection", ["hvnh_knowledge_base", "job_descriptions", "major_curriculum"], index=0)
-    st.divider()
-    if st.button("🔄 Làm mới dữ liệu"):
-        st.cache_resource.clear()
+COLLECTIONS = {
+    "it_knowledge_base":   {"label": "📚 Tài liệu CNTT",  "agent": "IT Study",    "color": "#6366f1"},
+    "academic_sources":    {"label": "⚖️ Nguồn đạo văn",  "agent": "Plagiarism",  "color": "#f59e0b"},
+    "hvnh_knowledge_base": {"label": "📋 Quy chế HVNH",   "agent": "Regulation",  "color": "#10b981"},
+    "hvnh_events":         {"label": "🗓️ Sự kiện",         "agent": "Event",       "color": "#3b82f6"},
+    "hvnh_scholarships":   {"label": "🎓 Học bổng",        "agent": "Scholarship", "color": "#ec4899"},
+    "job_jd_cache":        {"label": "💼 JD Tuyển dụng",   "agent": "Job",         "color": "#f97316"},
+    "nghien_cuu_khoa_hoc": {"label": "🔬 Nghiên cứu KH",  "agent": "Research",    "color": "#8b5cf6"},
+}
+
+@st.cache_resource
+def get_chroma():
+    return chromadb.HttpClient(host=settings.CHROMA_DB_HOST, port=settings.CHROMA_DB_PORT)
+
+@st.cache_data(ttl=15)
+def get_all_stats():
+    try:
+        resp = httpx.get(f"{API_BASE}/pipeline/collections", timeout=5)
+        if resp.status_code == 200:
+            return resp.json().get("collections", [])
+    except Exception:
+        pass
+    client = get_chroma()
+    results = []
+    for name, info in COLLECTIONS.items():
+        try:
+            col   = client.get_collection(name)
+            count = col.count()
+            results.append({"name": name, "label": info["label"],
+                            "agent": info["agent"], "document_count": count})
+        except Exception:
+            results.append({"name": name, "label": info["label"],
+                            "agent": info["agent"], "document_count": 0})
+    return results
+
+@st.cache_data(ttl=15)
+def peek_collection(name: str, limit: int = 20, offset: int = 0):
+    try:
+        client = get_chroma()
+        col    = client.get_collection(name)
+        total  = col.count()
+        if total == 0:
+            return None, 0
+        data = col.get(
+            limit=min(limit, total),
+            offset=min(offset, max(0, total - 1)),
+            include=["documents", "metadatas"],
+        )
+        return data, total
+    except Exception:
+        return None, 0
+
+@st.cache_data(ttl=15)
+def search_collection(name: str, query: str, n: int = 5):
+    try:
+        resp = httpx.get(
+            f"{API_BASE}/pipeline/search/{name}",
+            params={"q": query, "n": n}, timeout=15,
+        )
+        if resp.status_code == 200:
+            return resp.json()
+    except Exception:
+        pass
+    return None
+
+# ━━━━━━━━━━━━━━━━━━━━━━━ HEADER ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+st.markdown("""
+<div class="dashboard-header">
+    <h1>🧠 HVNH — Vector DB Monitor</h1>
+    <p>Theo dõi dữ liệu đã index vào ChromaDB · Hệ thống Multi-Agent v6.0</p>
+</div>
+""", unsafe_allow_html=True)
+
+col_r1, col_r2 = st.columns([5, 1])
+with col_r2:
+    if st.button("🔄 Refresh", use_container_width=True):
+        st.cache_data.clear()
         st.rerun()
 
-# --- FETCH DATA ---
-def fetch_stats():
-    # Chroma stats
-    try:
-        col = chroma_client.get_collection(collection_name)
-        chroma_count = col.count()
-    except:
-        chroma_count = 0
-        
-    # --- FETCH DATA ---
-def fetch_stats():
-    # Chroma stats
-    try:
-        col = chroma_client.get_collection(collection_name)
-        chroma_count = col.count()
-    except:
-        chroma_count = 0
-        
-    # SQL stats
-    with db_engine.connect() as conn:
-        doc_count = conn.execute(text("SELECT count(*) FROM documents")).scalar() or 0
-        type_dist = pd.read_sql("SELECT doc_type, count(*) as count FROM documents GROUP BY doc_type", conn)
-        recent_docs = pd.read_sql("SELECT title, doc_type, source_url, created_at, chunk_count FROM documents ORDER BY created_at DESC LIMIT 10", conn)
-        
-        # Usage (Agent Performance)
-        usage_data = pd.read_sql("SELECT * FROM usage_events ORDER BY created_at DESC", conn)
-        
-    return chroma_count, doc_count, type_dist, recent_docs, usage_data
-
-chroma_count, doc_count, type_dist, recent_docs, usage_data = fetch_stats()
-
-# --- METRICS & TABS ---
-tab_ov, tab_vec, tab_cost, tab_file, tab_health = st.tabs([
-    "📊 Hiệu năng Hệ thống", "🔍 Vector Explorer", "💰 Chi phí & Token", "📁 File Browser", "🛠️ Health Check"
+# ━━━━━━━━━━━━━━━━━━━━━━━ TABS ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+tab_ov, tab_browse, tab_search, tab_health = st.tabs([
+    "📊 Tổng quan Collections",
+    "🔍 Browse Chunks",
+    "🔎 Semantic Search",
+    "💓 Health Check",
 ])
 
+# ──────────────────────────────────────────────────────────
+# TAB 1 — TỔNG QUAN
+# ──────────────────────────────────────────────────────────
 with tab_ov:
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.metric("Tổng văn bản nạp", doc_count)
-    with c2:
-        st.metric("Tổng Chunks (Vector)", chroma_count)
-    with c3:
-        st.metric("Tổng lượt Request Agent", len(usage_data))
+    stats = get_all_stats()
+    total_chunks = sum(s.get("document_count", 0) for s in stats)
+    active_cols  = sum(1 for s in stats if s.get("document_count", 0) > 0)
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("🧩 Tổng số Chunks", f"{total_chunks:,}")
+    m2.metric("✅ Collections có dữ liệu", f"{active_cols} / {len(stats)}")
+    m3.metric("🕐 Cập nhật lúc", datetime.now().strftime("%H:%M:%S"))
 
     st.divider()
-    col_left, col_right = st.columns([1, 1])
-    with col_left:
-        st.subheader("📁 Phân bổ Tri thức")
-        if not type_dist.empty:
-            fig = px.pie(type_dist, values='count', names='doc_type', hole=.4, color_discrete_sequence=px.colors.qualitative.Safe)
-            st.plotly_chart(fig, use_container_width=True)
-    with col_right:
-        st.subheader("🆕 Hoạt động nạp dữ liệu gần đây")
-        st.dataframe(recent_docs, use_container_width=True)
+    st.markdown("### 📦 Chi tiết từng Collection")
 
-with tab_vec:
-    st.subheader("🕵️ Duyệt dữ liệu Vector (Top 50)")
-    try:
-        col = chroma_client.get_collection(collection_name)
-        data = col.get(limit=50, include=["documents", "metadatas"])
-        if data["ids"]:
-            df_vec = pd.DataFrame({
-                "ID": data["ids"],
-                "Source": [m.get("source", "N/A") for m in data["metadatas"]],
-                "Type": [m.get("doc_type", "N/A") for m in data["metadatas"]],
-                "Content Preview": [d[:100] + "..." for d in data["documents"]]
-            })
-            st.dataframe(df_vec, use_container_width=True)
-        else:
-            st.warning("Collection trống.")
-    except Exception as e:
-        st.error(f"Lỗi ChromaDB: {e}")
+    cols = st.columns(3)
+    for idx, s in enumerate(stats):
+        name  = s.get("name", "")
+        count = s.get("document_count", 0)
+        info  = COLLECTIONS.get(name, {})
+        label = info.get("label", name)
+        agent = info.get("agent", s.get("agent", ""))
+        color = info.get("color", "#3b82f6")
 
-with tab_cost:
-    st.subheader("💰 Phân tích Chi phí & Token sử dụng")
-    if not usage_data.empty:
-        usage_data['created_at'] = pd.to_datetime(usage_data['created_at'])
-        
-        # Stats By Agent
-        st.markdown("### 🤖 Hiệu năng theo từng Agent")
-        agent_stats = usage_data.groupby("event_type").agg({
-            "tokens_used": "sum",
-            "cost_usd": "sum",
-            "latency_ms": "mean"
-        }).reset_index()
-        agent_stats.columns = ["Agent Type", "Total Tokens", "Total Cost ($)", "Avg Latency (ms)"]
-        st.dataframe(agent_stats, use_container_width=True)
-        
-        c1, c2, c3 = st.columns(3)
-        total_tokens = usage_data['tokens_used'].sum()
-        total_cost = usage_data['cost_usd'].sum() or (total_tokens * 0.00001)
-        
-        with c1:
-            st.metric("Tổng Tokens tiêu thụ", f"{total_tokens:,}")
-        with c2:
-            st.metric("Tổng chi phí ước tính", f"${total_cost:.4f}")
-        with c3:
-            st.metric("Độ trễ trung bình", f"{int(usage_data['latency_ms'].mean())} ms")
-            
+        with cols[idx % 3]:
+            badge_cls  = "badge-ok"    if count > 0 else "badge-empty"
+            badge_text = "✅ Có dữ liệu" if count > 0 else "⚠️ Chưa có dữ liệu"
+            st.markdown(f"""
+            <div class="col-card" style="border-top: 4px solid {color};">
+                <div class="col-card-title" style="color:{color};">{label}</div>
+                <div class="col-card-agent">Agent: {agent}</div>
+                <div class="col-card-count">{count:,}</div>
+                <div class="col-card-label">chunks đã index</div>
+                <span class="{badge_cls}">{badge_text}</span>
+            </div>
+            """, unsafe_allow_html=True)
+
+    st.divider()
+    st.markdown("### 📋 Bảng tổng hợp")
+    df = pd.DataFrame([{
+        "Label":      COLLECTIONS.get(s.get("name",""),{}).get("label", s.get("label","")),
+        "Collection": s.get("name",""),
+        "Agent":      s.get("agent",""),
+        "Chunks":     s.get("document_count", 0),
+        "Trạng thái": "✅ Có dữ liệu" if s.get("document_count",0) > 0 else "⚠️ Trống",
+    } for s in stats])
+    st.dataframe(df, use_container_width=True, hide_index=True)
+
+# ──────────────────────────────────────────────────────────
+# TAB 2 — BROWSE CHUNKS
+# ──────────────────────────────────────────────────────────
+with tab_browse:
+    st.markdown("### 🔍 Duyệt nội dung chunks đã index")
+
+    all_names = [s["name"] for s in get_all_stats() if s.get("document_count",0) > 0]
+    if not all_names:
+        all_names = list(COLLECTIONS.keys())
+
+    col_a, col_b = st.columns([3, 1])
+    with col_a:
+        sel_col = st.selectbox(
+            "Chọn Collection",
+            all_names,
+            format_func=lambda n: COLLECTIONS.get(n,{}).get("label", n)
+        )
+    with col_b:
+        limit = st.number_input("Số chunks", min_value=5, max_value=100, value=15, step=5)
+
+    data, total = peek_collection(sel_col, limit=limit)
+
+    if data and data.get("documents"):
+        docs  = data["documents"]
+        metas = data["metadatas"]
+
+        # Thống kê môn học
+        subjects = sorted(set(m.get("subject","") for m in metas if m.get("subject","")))
+
+        col_stat1, col_stat2, col_stat3 = st.columns(3)
+        col_stat1.metric("Tổng chunks", f"{total:,}")
+        col_stat2.metric("Đang xem",    f"{len(docs)}")
+        col_stat3.metric("Môn học",     f"{len(subjects)}")
+
+        if subjects:
+            st.markdown("**📚 Môn học đã index:** " +
+                        " ".join(f"`{s}`" for s in subjects))
         st.divider()
-        # Chart
-        fig_cost = px.area(usage_data.sort_values('created_at'), x='created_at', y='tokens_used', color='event_type', title="Lưu lượng Token theo thời gian")
-        st.plotly_chart(fig_cost, use_container_width=True)
-    else:
-        st.info("Chưa có dữ liệu sử dụng Agent để phân tích.")
 
-with tab_file:
-    st.subheader("📂 Duyệt file hệ thống")
-    files = list_files("regulation", "processed")
-    if files:
-        st.dataframe(pd.DataFrame(files)[["name", "size", "mtime"]], use_container_width=True)
-    else:
-        st.info("Thư mục trống.")
+        for i, (doc, meta) in enumerate(zip(docs, metas)):
+            filename = meta.get("filename") or meta.get("source","").split("/")[-1]
+            subject  = meta.get("subject","")
+            chunk_i  = meta.get("chunk_index", i)
+            doc_type = meta.get("doc_type","")
+            chunk_num = int(chunk_i)+1 if str(chunk_i).isdigit() else i+1
 
-with tab_health:
-    st.subheader("💓 Sức khỏe dịch vụ")
-    c1, c2 = st.columns(2)
+            tag = f"[{subject}]" if subject else ""
+            with st.expander(
+                f"**#{chunk_num}** `{filename[:55]}` {tag}  —  {len(doc):,} ký tự",
+                expanded=(i < 2)
+            ):
+                c_meta, c_body = st.columns([1, 3])
+                with c_meta:
+                    st.markdown("**📌 Metadata**")
+                    if subject:  st.markdown(f"- 🏫 Môn: **{subject}**")
+                    if doc_type: st.markdown(f"- 📄 Loại: `{doc_type}`")
+                    if filename: st.markdown(f"- 📁 File: `{filename[:40]}`")
+                    st.markdown(f"- 📏 {len(doc):,} ký tự")
+                with c_body:
+                    st.markdown("**📝 Nội dung chunk**")
+                    st.markdown(f"""<div class="chunk-box">{doc[:600]}{"..." if len(doc)>600 else ""}</div>""",
+                                unsafe_allow_html=True)
+    else:
+        st.info("⚠️ Collection này chưa có dữ liệu. Hãy upload tài liệu trước.")
+
+# ──────────────────────────────────────────────────────────
+# TAB 3 — SEMANTIC SEARCH
+# ──────────────────────────────────────────────────────────
+with tab_search:
+    st.markdown("### 🔎 Demo RAG Retrieval — Semantic Search")
+    st.markdown("*Nhập câu hỏi → AI tìm đúng đoạn tài liệu liên quan nhất trong ChromaDB*")
+
+    c1, c2, c3 = st.columns([4, 2, 1])
     with c1:
-        try:
-            chroma_client.heartbeat()
-            st.success("✅ ChromaDB: Online")
-        except: st.error("❌ ChromaDB: Offline")
-        try:
-            with db_engine.connect() as conn: conn.execute(text("SELECT 1"))
-            st.success("✅ PostgreSQL: Online")
-        except: st.error("❌ PostgreSQL: Offline")
+        query = st.text_input("💬 Câu hỏi",
+                              placeholder="VD: lập trình hướng đối tượng là gì?")
     with c2:
-        try:
-            import httpx
-            resp = httpx.get("http://localhost:8000/health", timeout=2.0)
-            st.success("✅ Backend API: Active") if resp.status_code == 200 else st.error("❌ Backend Error")
-        except: st.info("ℹ️ Backend: Unreachable")
+        all_names2 = [s["name"] for s in get_all_stats()]
+        search_col = st.selectbox(
+            "Collection",
+            all_names2,
+            format_func=lambda n: COLLECTIONS.get(n,{}).get("label", n),
+            key="sc2"
+        )
+    with c3:
+        n_res = st.number_input("Top N", 1, 10, 5)
+
+    if st.button("🚀 Tìm kiếm", type="primary", use_container_width=True) and query:
+        with st.spinner("Đang tìm kiếm..."):
+            result = search_collection(search_col, query, n_res)
+
+        if result and result.get("results"):
+            st.success(f"✅ **{len(result['results'])} kết quả** cho: *\"{query}\"*")
+            st.divider()
+            for r in result["results"]:
+                rank    = r.get("rank", 0)
+                score   = r.get("rrf_score", 0)
+                fname   = r.get("filename", r.get("source","").split("/")[-1])
+                subject = r.get("subject","")
+                content = r.get("content_preview","")
+                color_info = COLLECTIONS.get(search_col, {})
+                border_color = color_info.get("color", "#3b82f6")
+
+                subj_tag = (f'<span style="background:#eff6ff;color:#1d4ed8;'
+                            f'padding:2px 8px;border-radius:10px;font-size:11px;">'
+                            f'📚 {subject}</span>') if subject else ""
+
+                st.markdown(f"""
+                <div class="result-card" style="border-left:4px solid {border_color};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="result-rank">#{rank}</span>
+                        <span class="result-score">RRF Score: {score:.5f}</span>
+                    </div>
+                    <div class="result-file">📄 {fname[:70]}</div>
+                    {subj_tag}
+                    <div class="result-body">{content[:600]}{"..." if len(content)>600 else ""}</div>
+                </div>
+                """, unsafe_allow_html=True)
+        elif result:
+            st.warning("Không tìm thấy kết quả phù hợp.")
+        else:
+            st.error("Không kết nối được Backend API.")
+    else:
+        suggestions = {
+            "it_knowledge_base":   ["lập trình hướng đối tượng", "kho dữ liệu thông minh"],
+            "academic_sources":    ["phân tích yêu cầu phần mềm", "kiến trúc hệ thống"],
+            "hvnh_knowledge_base": ["quy chế đào tạo tín chỉ"],
+            "hvnh_scholarships":   ["học bổng xuất sắc GPA 3.6"],
+            "hvnh_events":         ["hackathon fintech 2026"],
+        }
+        sugs = suggestions.get(search_col, ["tìm kiếm thông tin"])
+        st.info("💡 **Gợi ý:** " + " · ".join(f"*{s}*" for s in sugs))
+
+# ──────────────────────────────────────────────────────────
+# TAB 4 — HEALTH CHECK
+# ──────────────────────────────────────────────────────────
+with tab_health:
+    st.markdown("### 💓 Trạng thái dịch vụ")
+    rows = []
+
+    try:
+        get_chroma().heartbeat()
+        rows.append(("🗄️ ChromaDB", "🟢 Online",  f"localhost:{settings.CHROMA_DB_PORT}"))
+    except Exception as e:
+        rows.append(("🗄️ ChromaDB", "🔴 Offline", str(e)[:60]))
+
+    try:
+        r = httpx.get("http://localhost:8000/health", timeout=3)
+        rows.append(("⚡ FastAPI Backend", "🟢 Online" if r.status_code == 200 else f"⚠️ {r.status_code}", "localhost:8000"))
+    except Exception:
+        rows.append(("⚡ FastAPI Backend", "🔴 Offline", "localhost:8000"))
+
+    try:
+        from sqlalchemy import create_engine, text
+        eng = create_engine(settings.DATABASE_URL)
+        with eng.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        rows.append(("🐘 PostgreSQL", "🟢 Online", "localhost:5436"))
+    except Exception as e:
+        rows.append(("🐘 PostgreSQL", "🔴 Offline", str(e)[:60]))
+
+    try:
+        r = httpx.get(f"http://{settings.MINIO_ENDPOINT}/minio/health/live", timeout=2)
+        rows.append(("🪣 MinIO", "🟢 Online" if r.status_code == 200 else f"⚠️ {r.status_code}", settings.MINIO_ENDPOINT))
+    except Exception:
+        rows.append(("🪣 MinIO", "⚠️ Unreachable", settings.MINIO_ENDPOINT))
+
+    df_h = pd.DataFrame(rows, columns=["Dịch vụ", "Trạng thái", "Địa chỉ"])
+    st.dataframe(df_h, use_container_width=True, hide_index=True)
+    st.caption(f"Kiểm tra lúc: {datetime.now().strftime('%H:%M:%S %d/%m/%Y')}")
 
 st.divider()
-st.markdown(f"**Trạng thái:** Sẵn sàng | **Thời gian:** {datetime.now().strftime('%H:%M:%S')} | **Chế độ:** Giám sát Agent")
+st.caption(f"HVNH Multi-Agent v6.0 · Vector DB Monitor · {datetime.now().strftime('%H:%M:%S')}")

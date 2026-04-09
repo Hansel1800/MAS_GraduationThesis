@@ -1,7 +1,7 @@
 ---
 title: Thông báo V/v thực hiện nghĩa vụ tài chính của Sinh viên/Học viên tại Học viện Ngân hàng
 source: https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-vv-thuc-hien-nghia-vu-tai-chinh-cua-sinh-vienhoc-vien-tai-hoc-vien-ngan-hang-359.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-vv-thuc-hien-nghia-vu-tai-chinh-cua-sinh-vienhoc-vien-tai-hoc-vien-ngan-hang-359.html](https://hvnh.edu.vn/pdt/vn/thongbao/thong-bao-vv-thuc-hien-nghia-vu-tai-chinh-cua-sinh-vienhoc-vien-tai-hoc-vien-ngan-hang-359.html)

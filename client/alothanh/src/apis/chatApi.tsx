@@ -25,9 +25,10 @@ export async function streamUserMessage(
   message: string,
   chatHistory: { role: string; content: string }[],
   onToken: (token: string) => void,
-  onDone: (sources?: string[]) => void,
+  onDone: (sources?: string[], toolCalls?: any[]) => void,
   onError: (err: string) => void,
-  file?: File | null
+  file?: File | null,
+  onToolStatus?: (msg: string | null) => void
 ) {
   const url = AGENT_ENDPOINT_MAP[agent] ?? `${BASE_URL}/agents/regulation/chat/stream`;
 
@@ -68,6 +69,7 @@ export async function streamUserMessage(
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     const sources: string[] = [];
+    const toolCalls: any[] = [];
 
     while (true) {
       const { done, value } = await reader.read();
@@ -84,6 +86,12 @@ export async function streamUserMessage(
           const event = JSON.parse(line);
           if (event.type === "token") {
             onToken(event.content ?? "");
+          } else if (event.type === "tool_start") {
+            const msg = event.friendly_message || `⏳ Đang xử lý: ${event.tool}...`;
+            if (onToolStatus) onToolStatus(msg);
+            toolCalls.push({ name: event.tool, args: event.args });
+          } else if (event.type === "tool_end") {
+            if (onToolStatus) onToolStatus(null);
           } else if (event.type === "sources" && Array.isArray(event.sources)) {
             sources.push(
               ...event.sources.map((s: { source?: string } | string) =>
@@ -91,7 +99,7 @@ export async function streamUserMessage(
               )
             );
           } else if (event.type === "done") {
-            onDone(sources);
+            onDone(sources, toolCalls);
           } else if (event.type === "error") {
             onError(event.message ?? "Lỗi không xác định từ server.");
           }
@@ -100,7 +108,7 @@ export async function streamUserMessage(
         }
       }
     }
-    onDone(sources);
+    onDone(sources, toolCalls);
   } catch (err) {
     onError("Không thể kết nối đến máy chủ. Hãy chắc chắn server đang chạy tại localhost:8000.");
   }

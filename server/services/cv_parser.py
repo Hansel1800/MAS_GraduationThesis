@@ -34,7 +34,6 @@ async def parse_cv_from_file(file: UploadFile) -> str:
             clean_markdown = raw_text
             
         # 3. Index vào Embedding Engine (ChromaDB) để "tối ưu" khả năng đọc/tra cứu
-        # Giúp Agent có thể search semantic trong CV nếu cần
         try:
             chunks_indexed = ingest_text_to_collection(
                 collection_name=COLLECTION_CV_CACHE,
@@ -47,6 +46,15 @@ async def parse_cv_from_file(file: UploadFile) -> str:
             logger.error(f"[CV Parser] Embedding failed: {embed_err}")
             # Không chặn luồng chính nếu embedding lỗi
             
+        # 4. Upload file vật lý lên MinIO để lấy link Public (cho n8n dùng gửi mail)
+        try:
+            from server.core.minio_client import minio_client
+            file_url = minio_client.upload_bytes("user-cv-cache", file.filename, file_bytes, content_type=file.content_type)
+            if file_url:
+                clean_markdown += f"\n\n[HỆ THỐNG GHI CHÚ: Dưới đây là link gốc trỏ tới file CV vật lý của ứng viên: {file_url} . Nếu bạn gọi tool gửi Email, bạn BẮT BUỘC phải đính kèm đường link này vào cuối Email để HR tải về.]"
+        except Exception as upload_err:
+            logger.error(f"[CV Parser] MinIO upload failed: {upload_err}")
+
         logger.info(f"[CV Parser] Finished. Extracted {len(clean_markdown)} chars.")
         return clean_markdown
 

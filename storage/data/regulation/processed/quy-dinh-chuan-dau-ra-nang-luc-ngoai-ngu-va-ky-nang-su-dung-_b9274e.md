@@ -1,7 +1,7 @@
 ---
 title: Quy định chuẩn đầu ra năng lực ngoại ngữ và kỹ năng sử dụng công nghệ thông tin trình độ đại học tại Học viện Ngân hàng
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-chuan-dau-ra-nang-luc-ngoai-ngu-va-ky-nang-su-dung-cong-nghe-thong-tin-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-345.html
-date: 19/03/2026 12:00
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-chuan-dau-ra-nang-luc-ngoai-ngu-va-ky-nang-su-dung-cong-nghe-thong-tin-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-345.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quy-dinh-chuan-dau-ra-nang-luc-ngoai-ngu-va-ky-nang-su-dung-cong-nghe-thong-tin-trinh-do-dai-hoc-tai-hoc-vien-ngan-hang-345.html)

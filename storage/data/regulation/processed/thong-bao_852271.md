@@ -1,7 +1,7 @@
 ---
 title: THÔNG BÁO
 source: https://hvnh.edu.vn/ctsv/vn/tintucctsv
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/tintucctsv](https://hvnh.edu.vn/ctsv/vn/tintucctsv)
@@ -40,6 +40,14 @@ KhoaListNewsNavigatorWebPart - Navigator trang danh sách tin tức (Khoa)
 
 Trang chủ
 
+Thông báo Về việc không bố trí trông giữ các phương tiện cá nhân các ngày 08/4-21/04/2026
+
+Thông báo V/v Triển khai chương trình tiêm chủng mở rộng cho sinh viên đợt 1 năm 2026
+
+Thông báo Về việc đề nghị khen thưởng cuối khóa cho sinh viên khóa K25
+
+Thông báo V/v tổ chức Lễ Tốt nghiệp năm 2026
+
 Thông báo v/v tổ chức họp lớp lấy ý kiến đối thoại sinh viên với Lãnh đạo Học viện năm 2026
 
 Thông báo: Chương trình Đại sứ học tập học kì 2 năm học 2025-2026 ( SV Tutor và SV thụ hưởng)
@@ -47,12 +55,6 @@ Thông báo: Chương trình Đại sứ học tập học kì 2 năm học 2025
 Thông báo: Về việc không bố trí đỗ xe ô tô, và hạn chế xe máy, xe đạp trong các ngày 26-29/01/2026
 
 Thông báo: Danh sách hoãn thi học kì 1 năm học 2025-2026 (Dự kiến)
-
-Thông báo: Hủy áp định phí BHYT năm 2026
-
-Thông báo: Về việc hủy áp định phí BHYT năm 2026 đối với trường hợp sinh viên có thẻ khác đang còn hạn sử dụng
-
-Giấy mời: Tham dự tọa đàm “Phòng ngừa lừa đảo trên không gian mạng”
 
 KhoaHomeRightNewsWebPart - Tin tức bài viết trang chủ cột phải
 

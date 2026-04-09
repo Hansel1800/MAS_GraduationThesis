@@ -1,7 +1,7 @@
 ---
 title: [BAV] Học bổng mb the best of mb chasing 2025 chính thức mở đơn với giá trị  10 - 30 triệu vnđ/sinh viên cùng format tuyển chọn hoàn toàn mới - MB fast track 2025: Vào nghề siêu tốc
 source: https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:02
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html](https://hvnh.edu.vn/ctsv/vn/hocbong/bav-hoc-bong-mb-the-best-of-mb-chasing-2025-chinh-thuc-mo-don-voi-gia-tri-10-30-trieu-vndsinh-vien-cung-format-tuyen-chon-hoan-toan-moi-mb-fast-track-2025-vao-nghe-sieu-toc-809.html)
@@ -66,7 +66,7 @@ HÀNH TRÌNH FAST TRACK
 
 UP thông tin, START hành trình!
 
-###𝐕𝐨̀𝐧𝐠 𝟐: 𝐁𝐞𝐞 𝐓𝐡𝐞 𝐍𝐞𝐱𝐭 𝐒𝐭𝐚𝐫: 𝐔𝐏-𝐬𝐤𝐢𝐥𝐥
+✨𝐕𝐨̀𝐧𝐠 𝟐: 𝐁𝐞𝐞 𝐓𝐡𝐞 𝐍𝐞𝐱𝐭 𝐒𝐭𝐚𝐫: 𝐔𝐏-𝐬𝐤𝐢𝐥𝐥
 
 Được huấn luyện chuyên môn cùng các Banker xuất sắc nhất từ Quê hương của Bạn và định vị lối tắt vào nghề với các Giám đốc Vùng Khách hàng Cá nhân và Khách hàng Doanh nghiệp.
 
@@ -118,15 +118,15 @@ Email *
 
 Tin khác
 
-Thông báo V.v kiểm tra danh sách sinh viên đủ điều kiện được xét học bổng KKHT học kỳ 1 năm học 2025 – 2026
+Danh sách sinh viên được nhận Học bổng xã hội năm học 2025-2026
 
-Thông báo: Chương trình học bổng của HD SAISON năm 2025
+Quyết định về việc cấp học bổng khuyến khích học tập học kỳ 1 năm học 2025 – 2026
 
-Thông báo: Về việc xét cấp học bổng khuyến khích học tập Hệ chất lượng cao và Hệ quốc tế
+Thông báo về việc kiểm tra danh sách sinh viên dự kiến được nhận Học bổng xã hội năm 2025.
 
-Học bổng toàn phần dành cho sinh viên - Sacombank “Ươm mầm cho những ước mơ” năm 2025 – chính thức mở đơn đăng ký!
+Thông báo V.v kiểm tra danh sách sinh viên dự kiến được học bổng KKHT học kỳ 1 năm học 2025 – 2026
 
-Thông báo: Về việc nộp hồ sơ xét Học bổng Xã hội năm học 2025-2026
+Quyết định về việc ban hành Quy định về mức xét cấp học bổng khuyến khích học tập năm học 2025 – 2026
 
 Trang Facebook của tôi
 

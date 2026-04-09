@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import logohvnh from "../assets/logohvnh.png";
 
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:8000";
+const API_BASE = (process.env.REACT_APP_API_URL || "http://localhost:8000") + "/api/v1";
 
 const Login: React.FC = () => {
     const [email, setEmail] = useState("");

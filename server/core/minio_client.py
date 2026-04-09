@@ -59,5 +59,25 @@ class MinioManager:
             logger.error(f"[MinIO] Error uploading {file_path}: {e}")
             return None
 
+    def upload_bytes(self, bucket_name: str, object_name: str, data: bytes, content_type: str = "application/octet-stream") -> str | None:
+        """Upload từ bytes (dùng cho FastAPI UploadFile) — không cần lưu temp file."""
+        import io
+        try:
+            self.create_bucket_if_not_exists(bucket_name)
+            self.client.put_object(
+                bucket_name,
+                object_name,
+                data=io.BytesIO(data),
+                length=len(data),
+                content_type=content_type,
+            )
+            protocol = "https" if settings.MINIO_SECURE else "http"
+            url = f"{protocol}://{settings.MINIO_ENDPOINT}/{bucket_name}/{object_name}"
+            logger.info(f"[MinIO] upload_bytes → {bucket_name}/{object_name} ({len(data)} bytes)")
+            return url
+        except S3Error as e:
+            logger.error(f"[MinIO] Error upload_bytes {object_name}: {e}")
+            return None
+
 # Singleton instance
 minio_client = MinioManager()

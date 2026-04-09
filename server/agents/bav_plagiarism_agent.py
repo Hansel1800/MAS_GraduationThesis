@@ -41,7 +41,9 @@ Bạn phải tạo ra 3 bảng dữ liệu rõ ràng như sau:
 - Tuyệt đối giữ đúng cấu trúc bảng để frontend hiển thị đẹp.
 """
 
-async def run_plagiarism_check_agent(text: str) -> str:
+from typing import List, Dict, Any, AsyncGenerator
+
+async def stream_plagiarism_check_agent(text: str) -> AsyncGenerator[str, None]:
     """
     Chạy luồng kiểm tra đạo văn và trả về báo cáo định dạng Markdown.
     """
@@ -51,7 +53,8 @@ async def run_plagiarism_check_agent(text: str) -> str:
     data = check_plagiarism(text)
     
     if "error" in data:
-        return f"❌ Lỗi: {data['error']}"
+        yield f"❌ Lỗi: {data['error']}"
+        return
 
     stats = data["statistics"]
     sources = data["sources"]
@@ -93,5 +96,6 @@ async def run_plagiarism_check_agent(text: str) -> str:
         HumanMessage(content=f"Hãy tổng hợp báo cáo cho đoạn văn sau:\n\n{text[:1000]}...")
     ]
     
-    response = await llm.ainvoke(messages)
-    return response.content
+    async for chunk in llm.astream(messages):
+        if chunk.content:
+            yield chunk.content

@@ -1,7 +1,7 @@
 ---
 title: Chức năng - Nhiệm vụ
 source: https://hvnh.edu.vn/pdt/vn/cnnv/chuc-nang-nhiem-vu-284.html
-date: 19/03/2026 12:00
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/cnnv/chuc-nang-nhiem-vu-284.html](https://hvnh.edu.vn/pdt/vn/cnnv/chuc-nang-nhiem-vu-284.html)

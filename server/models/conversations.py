@@ -15,7 +15,7 @@ class Conversation(Base):
     title = Column(String(500))
     summary = Column(Text)
     status = Column(String(50), default="active")   # active, archived, deleted
-    extra_data = Column(JSONB)
+    extra_data = Column("metadata", JSONB)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     last_message_at = Column(DateTime(timezone=True))
@@ -24,6 +24,10 @@ class Conversation(Base):
     agent = relationship("Agent", back_populates="conversations")
     messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan", order_by="Message.created_at")
     usage_events = relationship("UsageEvent", back_populates="conversation")
+
+    @property
+    def agent_code(self) -> str:
+        return self.agent.agent_code if self.agent else "chatbot"
 
 
 class Message(Base):

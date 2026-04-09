@@ -1,7 +1,7 @@
 ---
 title: QUY CHẾ, QUY ĐỊNH
 source: https://hvnh.edu.vn/ctsv/vn/quychequydinh
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/ctsv/vn/quychequydinh](https://hvnh.edu.vn/ctsv/vn/quychequydinh)

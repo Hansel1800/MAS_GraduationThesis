@@ -1,7 +1,7 @@
 ---
 title: Kế hoạch học tập toàn khóa năm học 2025-2026
 source: https://hvnh.edu.vn/pdt/vn/thongbao/ke-hoach-hoc-tap-toan-khoa-nam-hoc-20252026-362.html
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/thongbao/ke-hoach-hoc-tap-toan-khoa-nam-hoc-20252026-362.html](https://hvnh.edu.vn/pdt/vn/thongbao/ke-hoach-hoc-tap-toan-khoa-nam-hoc-20252026-362.html)

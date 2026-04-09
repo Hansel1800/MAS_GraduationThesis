@@ -78,11 +78,22 @@ def check_plagiarism(text: str, threshold: float = 0.5) -> Dict[str, Any]:
         for source_id, source_docs in grouped_candidates.items():
             for doc in source_docs:
                 doc_cleaned = clean_for_matching(doc)
-                # Sequence matching
-                ratio = difflib.SequenceMatcher(None, cleaned_seg, doc_cleaned).ratio()
                 
-                if ratio > threshold:
+                # Cải tiến: Nếu đoạn văn (segment) xuất hiện hoàn toàn bên trong doc_cleaned,
+                # thì đó là đạo văn 100%. Nếu không, ta kiểm tra các câu nhỏ hơn trong doc.
+                if cleaned_seg in doc_cleaned:
                     is_copied = True
+                else:
+                    # Sequence matching theo từng câu của doc để tránh tình trạng câu ngắn vs chunk dài
+                    doc_sentences = [clean_for_matching(s.strip()) for s in doc.split('.') if len(s.strip()) > 10]
+                    for d_seg in doc_sentences:
+                        if not d_seg: continue
+                        ratio = difflib.SequenceMatcher(None, cleaned_seg, d_seg).ratio()
+                        if ratio > threshold:
+                            is_copied = True
+                            break
+                            
+                if is_copied:
                     if source_id not in matching_source_ids:
                         matching_source_ids.append(source_id)
         

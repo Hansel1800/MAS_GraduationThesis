@@ -6,9 +6,15 @@ Suggested Questions Data — Bộ câu hỏi gợi ý dựa trên dữ liệu th
 SUGGESTED_QUESTIONS = {
     "quydinh": [
         "Chuẩn đầu ra ngoại ngữ và CNTT của Học viện Ngân hàng như thế nào?",
-        "Điều kiện xét học bổng khuyến khích học tập hệ chất lượng cao?",
-        "Quy chế đào tạo đại học chính quy 2026 có điểm gì mới?",
-        "Thủ tục đăng ký xét tốt nghiệp đợt 1 năm học 2025-2026?"
+        "Danh sách các khoa và phòng ban chức năng của trường?",
+        "Quy chế đào tạo đại học chính quy thiết kế như thế nào?",
+        "Thủ tục đăng ký xét tốt nghiệp đợt sắp tới?"
+    ],
+    "hocbong": [
+        "Điều kiện xét học bổng khuyến khích học tập hệ chuẩn?",
+        "Học bổng tài năng cần những tiêu chí gì?",
+        "Thủ tục nộp hồ sơ xin học bổng Thống đốc NHNN?",
+        "Có những loại học bổng nào dành riêng cho sinh viên hoàn cảnh khó khăn?"
     ],
     "tuvan": [
         "Ngành Ngân hàng số (BANK03) ra trường sẽ làm gì?",
@@ -31,8 +37,20 @@ SUGGESTED_QUESTIONS = {
     "sukien": [
         "Có sự kiện hội thảo nào sắp diễn ra tại HVNH không?",
         "Cuộc thi nào đang mở đăng ký và có điểm rèn luyện cao?",
-        "Tôi muốn đăng ký tham gia Career Fair 2026.",
-        "Workshop Python và Power BI diễn ra ở đâu, khi nào?"
+        "Tôi muốn đăng ký tham gia rèn luyện kỹ năng mềm.",
+        "Tìm các sự kiện dành riêng cho CLB sinh viên."
+    ],
+    "it_study": [
+        "Giải thích cho tôi thuật toán Deep First Search là gì?",
+        "Sửa lỗi 'React hooks must be called exactly in the same order' giúp tôi.",
+        "Sự khác nhau giữa ArrayList và LinkedList trong Java?",
+        "Giải thích đoạn code đệ quy sau đây."
+    ],
+    "plagiarism": [
+        "Kiểm tra đoạn văn này xem trùng lặp bao nhiêu phần trăm.",
+        "Phân tích đạo văn đoạn mã code này so với đồ án tham khảo.",
+        "Tôi muốn xem nguồn sao chép của đoạn văn bản này.",
+        "Cho tôi biết lời khuyên để trích dẫn nguồn đúng chuẩn APA."
     ],
     "chatbot": [
         "Học viện Ngân hàng có bao nhiêu ngành đào tạo?",
@@ -44,15 +62,16 @@ SUGGESTED_QUESTIONS = {
 
 def get_suggestions_by_agent(agent_type: str) -> list[str]:
     """Trả về danh sách câu hỏi gợi ý cho từng agent."""
-    # Map frontend agent names to backend suggestion keys
     mapping = {
         "quydinh": "quydinh",
-        "hocbong": "quydinh", # Dùng chung data quy chế
+        "hocbong": "hocbong", 
         "tuvan": "tuvan",
         "nghiencuu": "nghiencuu",
         "tuyendung": "tuyendung",
-        "chatbot": "chatbot",
-        "sukien": "sukien"
+        "sukien": "sukien",
+        "it_study": "it_study",
+        "plagiarism": "plagiarism",
+        "chatbot": "chatbot"
     }
     
     key = mapping.get(agent_type, "chatbot")

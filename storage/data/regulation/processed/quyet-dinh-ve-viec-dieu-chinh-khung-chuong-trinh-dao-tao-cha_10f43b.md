@@ -1,7 +1,7 @@
 ---
 title: Quyết định về việc Điều chỉnh khung chương trình đào tạo Chất lượng cao
 source: https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-dieu-chinh-khung-chuong-trinh-dao-tao-chat-luong-cao-356.html
-date: 19/03/2026 12:00
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-dieu-chinh-khung-chuong-trinh-dao-tao-chat-luong-cao-356.html](https://hvnh.edu.vn/pdt/vn/qdhvnh/quyet-dinh-ve-viec-dieu-chinh-khung-chuong-trinh-dao-tao-chat-luong-cao-356.html)

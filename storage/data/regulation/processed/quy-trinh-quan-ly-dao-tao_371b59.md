@@ -1,7 +1,7 @@
 ---
 title: Quy trình quản lý đào tạo
 source: https://hvnh.edu.vn/pdt/vn/qtqldt
-date: 19/03/2026 12:01
+date: 09/04/2026 12:01
 ---
 
 > 🔗 **Nguồn gốc**: [https://hvnh.edu.vn/pdt/vn/qtqldt](https://hvnh.edu.vn/pdt/vn/qtqldt)
