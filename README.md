@@ -42,80 +42,238 @@ curl "http://localhost:8000/api/v1/agents/major/chromadb/peek?collection=hvnh_kn
 
 ---
 
-## 🏗️ Kiến trúc Tổng quan (v4.0)
+## 🏗️ Kiến trúc Hệ thống Tổng quan (Multi-Agent Architecture)
 
-Hệ thống được thiết kế theo mô hình **BAV Global Multi-Agent Architecture**, tích hợp sâu các sub-agents để kiểm soát chất lượng đầu ra.
+Hệ thống được thiết kế theo mô hình kiến trúc phân lớp (Layered Architecture), kết hợp kỹ thuật **Advanced RAG** (Retrieval-Augmented Generation) và hệ sinh thái đa tác nhân **LangGraph**.
 
-### 1. Sơ đồ Tổng quan (Global Routing)
+### 1. Sơ đồ Kiến trúc Phân lớp (Layered Architecture)
+
 ```mermaid
 flowchart TD
-    subgraph Frontend_Layer ["🖥️ Giao diện Người dùng"]
-        FE["ReactJS App"]
+    %% Định nghĩa các lớp
+    subgraph UserLayer ["👤 Tầng Người Dùng"]
+        FE["Giao diện\n(ReactJS + Vite)"]
     end
 
-    subgraph Orchestration ["🧭 Bộ điều phối & Router"]
-        BE["FastAPI Core"]
-        ROUTER["LLM Router Agent\n(Nghiên cứu | Quy chế | Tuyển dụng | Tư vấn)"]
+    subgraph FastAPILayer ["⚙️ Tầng API & Xử lý (FastAPI)"]
+        ChatCtr["Chat Controller\n(SSE Streaming /chats/messages)"]
+        Router["Sys_Router\n(Phân loại Agent)"]
+        Parser["CV/File Parser & Prompt Builder"]
+        Embedder["Embedding Engine\n(OpenAI)"]
     end
 
-    subgraph Multi_Agent_Ecosystem ["🤖 Hệ sinh thái Đa tác nhân (Actor-Critic)"]
-        JOB["💼 Job Multi-Agent\nPlanner + Auditor"]
-        REG["📋 Regulation Multi-Agent\nContext + Compliance"]
-        MAJ["🎓 Major Multi-Agent\nProfiler + Career Guide"]
-        RES["🔬 Research Multi-Agent\nExplorer + Peer Review"]
+    subgraph AgentLayer ["🧠 Tầng Sinh Ngôn Ngữ & LLMs (LangGraph)"]
+        JobAgent["💼 Job Multi-Agent\n(Tìm việc/Phân tích CV)"]
+        RegAgent["📋 Regulation Agent\n(Tư vấn quy chế)"]
+        ScholarAgent["🎓 Scholarship Agent\n(Học bổng)"]
+        ResearchAgent["🔬 Research Agent\n(Nghiên cứu KH)"]
+        PlagAgent["⚖️ Plagiarism Agent\n(Kiểm tra đạo văn)"]
+        ITAgent["💻 IT Study Agent\n(Gia sư CNTT)"]
     end
 
-    FE <-->|Streaming SSE| BE
-    BE <--> ROUTER
-    ROUTER <--> JOB & REG & MAJ & RES
+    subgraph KnowledgeLayer ["📚 Tầng Tri thức Vector (RAG)"]
+        Chroma[(ChromaDB\n7 Collections riêng biệt)]
+        BM25[(In-memory BM25\nRe-ranking)]
+    end
+
+    subgraph DataLayer ["🗄️ Tầng Dữ liệu & Lưu trữ (Backend)"]
+        Postgres[(PostgreSQL DB\nLưu Session, User, Log)]
+        MinIO[(MinIO Object Storage\nLưu File vật lý)]
+        n8n["n8n Webhook\n(Gửi Email/Crawl Web)"]
+    end
+
+    %% Luồng chạy
+    FE -- "POST /messages\n(JSON/FormData)" --> ChatCtr
+    ChatCtr --> Router
+    Router -- "Điều hướng" --> AgentLayer
+    
+    FE -- "Upload CV/Files" --> Parser
+    Parser -- "Upload Bytes" --> MinIO
+    
+    AgentLayer -- "Truy vấn/Retrieve" --> Embedder
+    Embedder -- "Vector Similarity" --> BM25
+    BM25 -- "Top-K Chunks" --> Chroma
+    
+    AgentLayer -- "Persistence" --> Postgres
+    JobAgent -- "Gửi Cover Letter" --> n8n
 ```
 
-### 2. Kiến trúc Nội bộ Agent (Internal LangGraph Micro-Architecture)
-Tất cả các Agent chính đều vận hành theo mô hình **Planner-Executor-Critic** khép kín trong LangGraph:
+### 2. Biểu đồ Lớp chi tiết các Agent (Class Diagram)
+
+Sơ đồ mô tả chi tiết chức năng Tool/Method mà mỗi con Agent sở hữu để phục vụ riêng cho Agent đó:
 
 ```mermaid
-flowchart LR
-    subgraph Agent_Internal_Graph ["🔄 LangGraph Workflow"]
-        Start([Start]) --> Orch["🧭 Orchestrator\n(Sub-Agent 1)"]
-        Orch --> Tools{🛠️ Tools Selection}
-        
-        Tools -- "Call" --> Exec["⚡ Tool Executor\n(n8n/Firecrawl/RAG)"]
-        Exec --> Critic["⚖️ Critic Auditor\n(Sub-Agent 2)"]
-        
-        Critic -- "❌ REJECT\n(Feedback)" --> Orch
-        Critic -- "✅ APPROVED" --> Synthesizer["✍️ Final Synthesizer"]
-        
-        Synthesizer --> End([End Response])
-    end
+classDiagram
+    class SystemRouter {
+        +route_query(query: str) AgentType
+        +validate_agent_status() bool
+    }
+    
+    class BavJobAgent {
+        <<Actor-Critic>>
+        +SearchJobsTool(query)
+        +ScrapeAndIndexJDTool(url)
+        +SearchIndexedJDsTool(query)
+        +SendCVToHRTool(email, cover_letter)
+        -stream_evaluate_cv_vs_jd()
+    }
+    
+    class BavRegulationAgent {
+        <<RAG-based>>
+        +SearchRegulationsTool(query)
+        -stream_agent_response()
+    }
+    
+    class PlagiarismAgent {
+        <<Auditor>>
+        +CheckPlagiarismTool(text)
+        -compute_semantic_overlap()
+        -sequence_matcher()
+    }
+    
+    class ITStudyAgent {
+        <<Mentor>>
+        +SearchITKnowledgeTool(query)
+        +CodeReviewTool(code)
+    }
+    
+    class ScholarshipAgent {
+        <<Action-Oriented>>
+        +SearchScholarshipsTool(query)
+        +RegisterScholarshipTool(form_data)
+    }
+    
+    class ResearchAgent {
+        <<Research Lab>>
+        +SearchAcademicPaperTool(query)
+        +SummarizePaperTool(paper_id)
+        +PeerReviewTool(manuscript)
+    }
 
-    User([👤 User]) --> Start
-    End --> User
+    SystemRouter --> BavJobAgent : Routes to
+    SystemRouter --> BavRegulationAgent
+    SystemRouter --> PlagiarismAgent
+    SystemRouter --> ITStudyAgent
+    SystemRouter --> ScholarshipAgent
+    SystemRouter --> ResearchAgent
+```
+
+### 3. Sơ đồ Hoạt động Chi tiết từng Multi-Agent (Workflow Flowcharts)
+
+Để đảm bảo kết quả chính xác, mỗi Agent đều đóng vai trò như một hệ sinh thái thu nhỏ với nhiều Sub-Agents kiểm duyệt chéo lẫn nhau (Mô hình **Actor-Critic** trong LangGraph).
+
+#### 3.1. 💼 Job Multi-Agent (Tư vấn Việc làm & Tuyển dụng)
+```mermaid
+flowchart TD
+    User([Khách hàng / Sinh viên]) --> Input[Nhập JD hoặc Yêu cầu tìm việc]
+    Input --> Planner["🧭 Orchestrator / Planner\n(Lập kế hoạch)"]
+    
+    Planner --> ToolSearch["🛠️ Tool: SearchJobs\n(Tìm 5-10 việc trên mạng)"]
+    Planner --> ToolScrape["🛠️ Tool: Scrape & Index\n(Cào chi tiết JD qua n8n & Lưu ChromaDB)"]
+    
+    ToolSearch --> Critic["⚖️ Critic Auditor\n(Kiểm duyệt viên)"]
+    ToolScrape --> Critic
+    
+    Critic -- "❌ Link lỗi / Web rác" --> Feedback["Gửi Feedback bắt tìm lại"]
+    Feedback --> Planner
+    
+    Critic -- "✅ JD Hợp lệ" --> Matcher["🧠 CV Matcher\n(So khớp CV gốc của User với JD)"]
+    Matcher --> SendEmail["📧 Tool: SendCVToHR\n(Kích hoạt n8n gửi Email tự động)"]
+    
+    SendEmail --> Output([Trả kết quả cho người dùng])
+```
+
+#### 3.2. ⚖️ Plagiarism Multi-Agent (Kiểm tra Liêm chính Học thuật)
+```mermaid
+flowchart TD
+    User([Sinh viên]) --> Input[Upload Đồ án / Bài báo]
+    Input --> Extract["Trích xuất Text\n(Loại bỏ nhiễu)"]
+    
+    Extract --> Semantic["🔍 Semantic Overlap Matcher\n(Tìm top tài liệu giống ý nghĩa trên ChromaDB)"]
+    Extract --> Sequence["✍️ Exact String Alignment\n(Dò từng câu chữ giống hệt bằng SequenceMatcher)"]
+    
+    Semantic --> Synthesizer["📊 Báo cáo Đạo Văn (Aggregator)"]
+    Sequence --> Synthesizer
+    
+    Synthesizer --> Report["Tạo JSON Cấu trúc\n(Bôi đỏ câu vi phạm)"]
+    Report --> Output([Hiển thị Bảng Thống kê lên UI])
+```
+
+#### 3.3. 🔬 Research Multi-Agent (Nghiên cứu Khoa học)
+```mermaid
+flowchart TD
+    User([Sinh viên]) --> Input[Tìm kiếm Paper hoặc Review Bài Viết]
+    Input --> Planner["🧭 Research Orchestrator"]
+    
+    Planner --> ToolTavily["🛠️ Tool: Web Academic Search\n(Tìm trên Arxiv, Semantic Scholar)"]
+    Planner --> ToolRAG["🛠️ Tool: ChromaDB RAG\n(Truy vấn DB nội bộ)"]
+    
+    ToolTavily --> Reviewer["⚖️ Peer Reviewer Auditor\n(Đánh giá logic và độ tin cậy của Nguồn)"]
+    ToolRAG --> Reviewer
+    
+    Reviewer -- "❌ Nguồn kém uy tín" --> Refine["Tìm kiếm Nguồn khác"]
+    Refine --> Planner
+    
+    Reviewer -- "✅ Nguồn chuẩn" --> Summary["✍️ Cấu trúc hóa Báo cáo (Tóm tắt Paper/Mock Review)"]
+    Summary --> Output([Trả Báo cáo chi tiết])
+```
+
+#### 3.4. 📋 Regulation Multi-Agent (Quy chế & Thủ tục Hành chính)
+```mermaid
+flowchart TD
+    User([Sinh viên Học viện]) --> Input[Hỏi Quy chế / Điểm số / Lịch thi / Tín chỉ]
+    Input --> Planner["🧭 Regulation Orchestrator\n(Người điều phối)"]
+    
+    Planner --> ToolRAG["🛠️ Tool: ChromaDB RAG\n(Search Sổ tay SV, Khung chương trình)"]
+    ToolRAG --> Critic["⚖️ Compliance Guard Auditor\n(Kiểm soát chuẩn mực)"]
+    
+    Critic -- "❌ Thiếu bối cảnh" --> Feedback["Gửi Feedback\n(Ví dụ: Hỏi lại SV thuộc Khóa/Ngành nào)"]
+    Feedback --> Planner
+    
+    Critic -- "✅ Đủ điều kiện" --> Synthesizer["✍️ Rule Synthesizer"]
+    Synthesizer --> Output([Trả lời rõ ràng kèm Trích dẫn Điều/Mục/Khoản luật])
+```
+
+#### 3.5. 💻 IT Study Multi-Agent (Gia sư Khoa CNTT)
+```mermaid
+flowchart TD
+    User([Sinh viên CNTT]) --> Input[Hỏi bài tập / Sửa lỗi Bug / Tìm Slide/Lab]
+    Input --> Planner["🧭 IT Mentor Orchestrator"]
+    
+    Planner --> ToolSearch["🛠️ Tool: Search IT Knowledge\n(Tra cứu Slide/Tài liệu nội bộ Khoa)"]
+    Planner --> ToolCode["🛠️ Tool: Code Review / Debug\n(Phân tích Logic/Cú pháp code)"]
+    
+    ToolSearch --> Synthesizer["✍️ Pedagogical Synthesizer\n(Đóng vai Giảng viên Hướng dẫn)"]
+    ToolCode --> Synthesizer
+    
+    Synthesizer --> Output([Giải thích theo phương pháp Socratic + Kèm Code Mẫu])
+```
+
+#### 3.6. 🎓 Scholarship & Event Agent (Nghiệp vụ Đăng ký & Học bổng)
+```mermaid
+flowchart TD
+    User([Sinh viên]) --> Input[Tìm Học bổng / Xem Sự kiện Sắp diễn ra]
+    Input --> Planner["🧭 Action-Oriented Orchestrator"]
+    
+    Planner --> ToolSearch["🛠️ Tool: Search Active Records\n(Quét các Sự kiện/Học bổng chưa hết hạn)"]
+    ToolSearch --> Condition["🧠 Eligibility Matcher\n(Đánh giá GPA/Tiêu chí của SV)"]
+    
+    Condition --> ToolForm["🛠️ Tool: Call Form Link / Render Button\n(Kích hoạt Nút Đăng ký Mở Popup UI)"]
+    ToolForm --> Output([Hiển thị Bảng tóm tắt + Render Nút 'Ứng tuyển ngay' bên ReactJS])
 ```
 
 ---
 
-## 🤖 Chi tiết các Sub-Agents
+## 🤖 Bảng Tổng hợp Bộ Kỹ năng từng Agent
 
-| Agent chính | Orchestrator (Sub-1) | Executor (Tools) | Critic (Sub-2) | Mục tiêu Sub-agent 2 |
-|-------------|----------------------|------------------|----------------|----------------------|
-| **Quy chế** | Regulation Planner | Hybrid RAG Engine | **Compliance Guard** | Đối soát bối cảnh SV |
-| **Tuyển dụng** | Job Matcher | Search/Scraping | **Link Auditor** | Loại bỏ link rác/list |
-| **Nghiên cứu** | Research Planner | Web/Knowledge | **Peer Reviewer** | Thẩm định độ học thuật |
-| **Tư vấn ngành**| Career Profiler | Major Info Tools | **Career Mentor** | Đảm bảo tính định hướng |
-
----
-
-## 🤖 Danh sách Agents (v6.0 - Full Pipeline)
-
-| Agent | Kiến trúc | Collection (ChromaDB) | Chức năng chính |
+| Agent | Kiến trúc | Cơ sở Tri thức (DB) | Kỹ năng nổi bật (Tools) |
 |-------|----------|----------------------|-----------------|
-| 📋 **Regulation** | Compliance Guard | `hvnh_knowledge_base` | Trả lời quy chế, đối soát bối cảnh SV |
-| 🎓 **Scholarship** | Action-Oriented | `hvnh_scholarships` | Tìm học bổng, form đăng ký |
-| 🔬 **Research** | Research Lab | `nghien_cuu_khoa_hoc` | Tìm paper, Peer Review |
-| 💼 **Job** | Actor-Critic | `job_jd_cache` | Phân tích CV, tìm việc, loại link rác |
-| 🗓️ **Event** | Action-Oriented | `hvnh_events` | Tra cứu & đăng ký sự kiện |
-| 🎓 **IT Study** | Teacher-Guide | `it_knowledge_base` | Trợ lý học tập CNTT |
-| ⚖️ **Plagiarism** | Auditor | `academic_sources` | Kiểm tra đạo văn |
+| 📋 **Regulation** | Compliance Guard | `hvnh_knowledge_base` | Truy vấn quy chế, sinh viên đối soát bối cảnh. |
+| 🎓 **Scholarship** | Action-Oriented | `hvnh_scholarships` | Tìm lộ trình xét học bổng, Gọi Form đăng ký. |
+| 🔬 **Research** | Research Lab | `nghien_cuu_khoa_hoc` | Tìm Paper, Peer Review/Mock Review bài báo. |
+| 💼 **Job** | Actor-Critic | `job_jd_cache` | Cào JD tự động (n8n), Phân tích độ khớp CV, Gửi Email HR tự động. |
+| 🎓 **IT Study** | Teacher-Guide | `it_knowledge_base` | Truy vấn File giáo trình/Lab, Phân tích Source code. |
+| ⚖️ **Plagiarism** | Multi-step Auditor| `academic_sources` | Check Semantic Overlap, sinh bảng Report Bôi màu câu trùng lặp. |
 
 ---
 
