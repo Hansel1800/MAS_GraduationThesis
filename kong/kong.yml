@@ -1,0 +1,16 @@
+_format_version: "3.0"
+
+services:
+  - name: hvnh-backend
+    url: http://hvnh_backend_upstream
+    routes:
+      - name: api-route
+        paths:
+          - /api
+        strip_path: false
+
+upstreams:
+  - name: hvnh_backend_upstream
+    targets:
+      - target: hvnh_backend_1:8000
+      - target: hvnh_backend_2:8000

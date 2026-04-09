@@ -1,11 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { GoogleOAuthProvider } from "@react-oauth/google";
+
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import App from "./pages/App";
 import AdminApp from "./pages/AdminApp";
+
 import "./index.css";
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
@@ -22,23 +25,42 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 };
 
 const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement);
+
 root.render(
-  <BrowserRouter>
-    <Routes>
-      {/* Public routes */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+  <React.StrictMode>
+    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID!}>
+      <BrowserRouter>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Protected: regular user chat */}
-      <Route path="/chat" element={<RequireAuth><App /></RequireAuth>} />
+          {/* Protected: user */}
+          <Route
+            path="/chat"
+            element={
+              <RequireAuth>
+                <App />
+              </RequireAuth>
+            }
+          />
 
-      {/* Protected: admin only */}
-      <Route path="/admin/*" element={<RequireAdmin><AdminApp /></RequireAdmin>} />
+          {/* Protected: admin */}
+          <Route
+            path="/admin/*"
+            element={
+              <RequireAdmin>
+                <AdminApp />
+              </RequireAdmin>
+            }
+          />
 
-      {/* Default: redirect to login */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
-  </BrowserRouter>
+          {/* Default */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </GoogleOAuthProvider>
+  </React.StrictMode>
 );
