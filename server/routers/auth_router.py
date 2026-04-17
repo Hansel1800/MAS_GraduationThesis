@@ -133,6 +133,8 @@ def get_me(token: str, db: Session = Depends(get_db)):
         "faculty": user.faculty,
         "avatar_url": user.avatar_url,
         "is_active": user.is_active,
+        "year": user.year,
+        "phone": user.phone,
     }
 
 
