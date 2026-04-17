@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
@@ -29,8 +27,8 @@ services:
     volumes:
       - ./docker_data/chroma:/chroma/chroma
     environment:
-      IS_PERSISTENT: TRUE
-      ANONYMIZED_TELEMETRY: FALSE
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
     networks:
       - agent_network
     restart: unless-stopped
@@ -66,6 +64,11 @@ services:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_1
+    environment:
+      - CHROMA_DB_HOST=hvnh_chroma
+      - CHROMA_DB_PORT=8000
+      - MINIO_HOST=hvnh_minio
+      - MINIO_PORT=9000
     expose:
       - "8000"
     depends_on:
@@ -78,12 +81,16 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-
   backend_2:
     build:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_2
+    environment:
+      - CHROMA_DB_HOST=hvnh_chroma
+      - CHROMA_DB_PORT=8000
+      - MINIO_HOST=hvnh_minio
+      - MINIO_PORT=9000
     expose:
       - "8000"
     depends_on:
@@ -96,7 +103,6 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-
   kong:
     image: kong:3.6
     container_name: hvnh_kong
@@ -119,7 +125,6 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-
   client:
     build: ./client/alothanh
     container_name: hvnh_client
@@ -129,7 +134,6 @@ services:
       - kong
     networks:
       - agent_network
-
   nginx:
     image: nginx:latest
     container_name: hvnh_nginx
@@ -145,7 +149,7 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-
 networks:
   agent_network:
     driver: bridge
+

@@ -3,6 +3,9 @@ _format_version: "3.0"
 services:
   - name: hvnh-backend
     url: http://hvnh_backend_upstream
+    read_timeout: 300000
+    write_timeout: 300000
+    connect_timeout: 10000
     routes:
       - name: api-route
         paths:

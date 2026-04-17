@@ -127,6 +127,8 @@ def get_me(
         "faculty": user.faculty,
         "avatar_url": user.avatar_url,
         "is_active": user.is_active,
+        "year": user.year,
+        "phone": user.phone,
     }
 
 

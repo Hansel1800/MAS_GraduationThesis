@@ -257,16 +257,32 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
       text,
       buildHistory(currentMsgs),
       // onToken — append each streamed word
-      (token) => {
-        setAllMessages((prev) => {
-          const msgs = [...(prev[sessionId] ?? [])];
-          const last = msgs[msgs.length - 1];
-          if (last?.streaming) {
-            msgs[msgs.length - 1] = { ...last, text: last.text + token };
-          }
-          return { ...prev, [sessionId]: msgs };
-        });
-      },
+      // onToken — batch tokens via requestAnimationFrame for smooth rendering
+(() => {
+  let tokenBuffer = "";
+  let rafId: number | null = null;
+  const flushTokens = () => {
+    if (!tokenBuffer) return;
+    const batch = tokenBuffer;
+    tokenBuffer = "";
+    rafId = null;
+    setAllMessages((prev) => {
+      const msgs = [...(prev[sessionId] ?? [])];
+      const last = msgs[msgs.length - 1];
+      if (last?.streaming) {
+        msgs[msgs.length - 1] = { ...last, text: last.text + batch };
+      }
+      return { ...prev, [sessionId]: msgs };
+    });
+  };
+  return (token: string) => {
+    tokenBuffer += token;
+    if (!rafId) {
+      rafId = requestAnimationFrame(flushTokens);
+    }
+  };
+})(),
+
       (sources, toolCalls) => {
         setAllMessages((prev) => {
           const msgs = [...(prev[sessionId] ?? [])];
