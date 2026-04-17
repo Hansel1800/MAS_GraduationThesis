@@ -19,12 +19,13 @@ from server.services.embedding_engine import (
     get_or_create_collection,
 )
 from server.core.logging_config import setup_logger
+from server.core.config import settings
 
 logger = setup_logger("service.chromadb_sync")
 
 # ── Collection names ──────────────────────────────────────────────────────
-COLLECTION_EVENTS = "hvnh_events"
-COLLECTION_SCHOLARSHIPS = "hvnh_scholarships"
+COLLECTION_EVENTS = settings.COLLECTION_EVENTS
+COLLECTION_SCHOLARSHIPS = settings.COLLECTION_SCHOLARSHIPS
 
 
 # ══════════════════════════════════════════════════════════════════════════

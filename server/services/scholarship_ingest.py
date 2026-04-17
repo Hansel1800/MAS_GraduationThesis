@@ -12,6 +12,7 @@ Luồng dữ liệu:
 """
 import uuid
 import logging
+from server.core.config import settings
 from server.services.embedding_engine import ingest_text_to_collection
 
 logger = logging.getLogger("scholarship_ingest")
@@ -221,9 +222,9 @@ def ingest_single_scholarship(scholarship_data: dict) -> dict:
     }
 
     chunks_indexed = ingest_text_to_collection(
-        collection_name="hvnh_scholarships",
+        collection_name=settings.COLLECTION_SCHOLARSHIPS,
         text=full_text,
-        source=f"hvnh_scholarships_{sc_id}",
+        source=f"{settings.COLLECTION_SCHOLARSHIPS}_{sc_id}",
         extra_metadata=extra_metadata,
         chunk_size=800,
         chunk_overlap=80,

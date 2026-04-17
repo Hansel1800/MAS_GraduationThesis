@@ -40,3 +40,61 @@ async def scholarship_chat_stream(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
     )
+
+# ── SCHOLARSHIP APPLICATION ENDPOINT ───────────────────────────────────────
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from fastapi import Depends, HTTPException
+from server.core.database import get_db
+from server.models.scholarship import ScholarshipApplication
+
+class ScholarshipApplicationRequest(BaseModel):
+    scholarship_id: str
+    scholarship_title: str
+    full_name: str
+    student_id: str
+    email: str
+    phone: str
+    gpa: float
+    reason: str
+
+@router.post("/apply")
+async def apply_scholarship(data: ScholarshipApplicationRequest, db: Session = Depends(get_db)):
+    """
+    Nhận form ứng tuyển học bổng từ Frontend widget.
+    Lưu thông tin ứng tuyển vào database.
+    """
+    logger.info(f"[API] Scholarship application: scholarship_id={data.scholarship_id}, msv={data.student_id}")
+
+    try:
+        new_app = ScholarshipApplication(
+            scholarship_id=data.scholarship_id,
+            scholarship_title=data.scholarship_title,
+            full_name=data.full_name,
+            student_id=data.student_id,
+            email=data.email,
+            phone=data.phone,
+            gpa=data.gpa,
+            reason=data.reason
+        )
+        db.add(new_app)
+        db.commit()
+        db.refresh(new_app)
+
+        return {
+            "status": "success",
+            "message": f"Ứng tuyển học bổng '{data.scholarship_title}' thành công!",
+            "application_id": str(new_app.id)
+        }
+    except Exception as e:
+        db.rollback()
+        logger.error(f"[API] Error saving scholarship application: {e}")
+        raise HTTPException(status_code=500, detail="Lỗi khi lưu thông tin ứng tuyển.")
+
+@router.get("/admin/applications")
+async def get_all_applications(db: Session = Depends(get_db)):
+    """
+    [Admin] Lấy danh sách toàn bộ hồ sơ ứng tuyển học bổng.
+    """
+    apps = db.query(ScholarshipApplication).order_by(ScholarshipApplication.created_at.desc()).all()
+    return apps

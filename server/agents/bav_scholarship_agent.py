@@ -26,10 +26,11 @@ def search_internal_scholarships(query: str) -> str:
     """
     logger.info(f"[Tool] search_internal_scholarships | query='{query}'")
     results = advanced_rag_search(
-        "hvnh_scholarships", 
+        settings.COLLECTION_SCHOLARSHIPS, 
         query, 
         n_results=3, 
-        candidate_pool=10
+        candidate_pool=10,
+        where={"doc_type": "scholarship"}
     )
     if not results:
         return "Không tìm thấy học bổng nội bộ nào phù hợp với yêu cầu."
@@ -81,8 +82,8 @@ def provide_scholarship_application_form(scholarship_name: str) -> str:
         "type": "widget_form",
         "action": "scholarship_apply",
         "scholarship_name": scholarship_name,
-        "fields": ["Họ và tên", "Mã sinh viên", "GPA (Hệ 4)", "Điểm rèn luyện", "Link Google Drive CV/Hồ sơ"],
-        "submit_api": "/api/v1/agents/scholarship/submit-form"
+        "fields": ["Họ và tên", "Mã sinh viên", "Email sinh viên", "Số điện thoại", "GPA (Hệ 4)", "Lý do ứng tuyển"],
+        "submit_api": "/api/v1/agents/scholarship/apply"
     }
     
     return f"=====WIDGET_DATA=====\n{json.dumps(form_json, ensure_ascii=False)}\n==================\n(Hệ thống đang hiển thị form đăng ký...)"

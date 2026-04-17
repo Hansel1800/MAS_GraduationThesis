@@ -11,7 +11,6 @@ interface Props {
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: "student", label: "Sinh viên" },
   { value: "admin",   label: "Admin" },
-  { value: "staff",   label: "Nhân viên" },
 ];
 
 const MAJOR_OPTIONS = [
@@ -146,18 +145,20 @@ const CreateUserModal: React.FC<Props> = ({ onClose, onSave }) => {
             </div>
 
             {/* Year */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Năm học</label>
-              <input
-                type="number" min={1} max={5} placeholder="1–5"
-                value={form.year || ""}
-                onChange={(e) => setForm((f) => ({ ...f, year: Number(e.target.value) || undefined }))}
-                className="w-full px-3 py-2.5 text-sm rounded-xl outline-none"
-                style={{ border: "1.5px solid #e2e8f0", color: "#334155" }}
-                onFocus={(e) => (e.target.style.borderColor = "#0891b2")}
-                onBlur={(e) => (e.target.style.borderColor = "#e2e8f0")}
-              />
-            </div>
+            {form.role !== "admin" && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">Năm học</label>
+                <input
+                  type="number" min={1} max={5} placeholder="1–5"
+                  value={form.year || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, year: Number(e.target.value) || undefined }))}
+                  className="w-full px-3 py-2.5 text-sm rounded-xl outline-none"
+                  style={{ border: "1.5px solid #e2e8f0", color: "#334155" }}
+                  onFocus={(e) => (e.target.style.borderColor = "#0891b2")}
+                  onBlur={(e) => (e.target.style.borderColor = "#e2e8f0")}
+                />
+              </div>
+            )}
 
             {/* Major */}
             <div>

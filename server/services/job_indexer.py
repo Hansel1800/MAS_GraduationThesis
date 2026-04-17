@@ -27,7 +27,7 @@ from server.core.logging_config import setup_logger
 logger = setup_logger("service.job_indexer")
 
 # ChromaDB collection name riêng cho job JD cache
-JOB_COLLECTION = "job_jd_cache"
+JOB_COLLECTION = settings.COLLECTION_JOB_JD
 JD_EXPIRES_DAYS = 30
 
 

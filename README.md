@@ -1,6 +1,8 @@
 # 🎓 Hệ thống Multi-Agent AI - Học viện Ngân hàng (HVNH)
 
 > Đồ án Tốt nghiệp 2026 — Hệ thống trợ lý AI đa tác nhân hỗ trợ sinh viên HVNH trong học tập, nghiên cứu khoa học, hỏi đáp quy chế và tư vấn ngành học.
+> 
+> **Production URL:** `https://bavassistant.io.vn`
 
 📖 **[Xem tài liệu chi tiết → docs/system_overview.md](./docs/system_overview.md)**
 
@@ -21,8 +23,9 @@ Hệ thống có sẵn script tự động khởi chạy cùng lúc Backend, Fro
 
 ```powershell
 # 1. Backend FastAPI (port 8000)
-$env:PYTHONPATH="d:\Graduation_Thesis"
-d:\Graduation_Thesis\.venv\Scripts\python.exe server\main.py
+$env:PYTHONPATH="D:\Graduation_Thesis"
+$env:ENVIRONMENT="production"
+python server\main.py
 
 # 2. Frontend React (port 5173)
 cd client\alothanh && npm start
@@ -30,12 +33,11 @@ cd client\alothanh && npm start
 # 3. Streamlit Dashboard (port 8501)
 streamlit run dashboard/monitor.py
 
-# 4. Kiểm tra server OK
+# 4. Kiểm tra server OK (Local)
 curl http://localhost:8000/health
-curl http://localhost:8000/api/v1/agents/major/chromadb/stats
 
-# 5. Xem dữ liệu trong ChromaDB
-curl "http://localhost:8000/api/v1/agents/major/chromadb/peek?collection=hvnh_knowledge_base&limit=5"
+# 5. Kiểm tra server OK (Production)
+curl https://bavassistant.io.vn/health
 ```
 
 > ⚠️ Cần chạy ChromaDB + PostgreSQL trước. Xem `.env.example` để cấu hình.
@@ -72,7 +74,7 @@ flowchart TD
     end
 
     subgraph KnowledgeLayer ["📚 Tầng Tri thức Vector (RAG)"]
-        Chroma[(ChromaDB\n7 Collections riêng biệt)]
+        Chroma[(ChromaDB\n9 BAV_PascalCase Collections)]
         BM25[(In-memory BM25\nRe-ranking)]
     end
 
@@ -310,7 +312,7 @@ Toàn bộ dữ liệu từ mọi nguồn đều đi qua pipeline thống nhất
                     └─────────────────────────────────────────────────────────┘
 ```
 
-### API Endpoints Pipeline
+### API Endpoints Pipeline (Yêu cầu `X-API-Key` trong Header)
 
 | Endpoint | Method | Mô tả |
 |----------|--------|--------|
@@ -344,7 +346,7 @@ Query
 
 ## 🔀 n8n Automation — Chi tiết 2 Workflow
 
-> **n8n** tại `https://scraping.n8nBAV.space` — bộ điều phối trung tâm tự động phát hiện, xử lý và đẩy dữ liệu mới vào hệ thống AI.
+> **n8n** tại `https://scraping.n8nbav.space` — bộ điều phối trung tâm tự động phát hiện, xử lý và đẩy dữ liệu mới vào hệ thống AI.
 
 ---
 
@@ -427,7 +429,7 @@ flowchart LR
 
 | Node | Config |
 |------|--------|
-| **Trigger** | Webhook URL: `https://scraping.n8nBAV.space/webhook/scrape-jd` |
+| **Trigger** | Webhook URL: `https://scraping.n8nbav.space/webhook/scrape-jd` |
 | **Firecrawl** | `POST https://api.firecrawl.dev/v1/scrape` + API Key, body: `{"url": "{{$json.url}}", "formats": ["markdown"]}` |
 | **Code** | Extract title, salary, hr_email, hr_phone, deadline từ markdown |
 | **FastAPI** | `POST https://{ngrok}/api/v1/agents/job/ingest` body chứa cleaned data |
@@ -475,9 +477,9 @@ return [{
 1. **Mở n8n** tại `https://scraping.n8nBAV.space`
 2. **Workflow 1 "Luồng lấy dữ liệu từ BAV"** — cập nhật lại URL trong 4 node crawl:
    ```
-   URL = https://{ngrok-url-moi}/api/v1/agents/regulation/admin/deep-crawl-regulations
+   URL = https://bavassistant.io.vn/api/v1/agents/regulation/admin/deep-crawl-regulations
+   Header: X-API-Key = BAV_Secret_2026_###
    ```
-   *(Lấy ngrok URL mới từ terminal khi chạy `start_all.bat`)*
 3. **Chạy test bằng tay**: Click "Execute Workflow" → xem kết quả từng node
 4. **Kiểm tra Telegram**: Bot có gửi message không?
 
@@ -485,7 +487,8 @@ return [{
 
 1. **Workflow 2 "Luồng lấy dữ liệu và lưu vào ChromaDB"** — cập nhật URL node "FastAPI Index":
    ```
-   URL = https://{ngrok-url-moi}/api/v1/agents/job/ingest
+   URL = https://bavassistant.io.vn/api/v1/agents/job/ingest
+   Header: X-API-Key = BAV_Secret_2026_###
    ```
 2. **Test**: Gửi POST request thử:
    ```bash
@@ -1089,3 +1092,498 @@ REACT_APP_API_URL=https://your-domain.com
 ---
 
 *Cập nhật lần cuối: 09/04/2026 — v6.1*
+
+---
+
+## 📋 Changelog — 17/04/2026 (Admin Data Sync & Security Hardening)
+
+### ✅ Những gì đã thực hiện trong phiên này
+
+#### 1. 🗑️ Xóa hoàn toàn Mock Data khỏi Admin Portal
+
+Trước đây toàn bộ trang Admin dùng dữ liệu giả (hardcoded). Nay đã kết nối 100% với backend thực.
+
+| Component | Mock data đã xóa | API thực thay thế |
+|-----------|-----------------|-------------------|
+| `Overview.tsx` | `CHAT_TREND[]`, `USER_TREND[]`, `AGENTS[]`, `SERVICES[]` | `GET /admin/overview` + `GET /admin/overview/service-health` (auto-refresh 60s) |
+| `AgentMonitor.tsx` | `MOCK_STATS`, `MOCK_LOGS` | `GET /admin/agents/stats` + `GET /admin/agents/logs` (auto-refresh 30s) |
+| `EventsManagement.tsx` | `MOCK_EVENTS[]`, `MOCK_SCHOLARSHIPS[]` | Full CRUD: `GET/POST/PATCH/DELETE /admin/events` và `/admin/scholarships` |
+| `UserManagement.tsx` | Stat cards tính từ trang hiện tại (sai khi paginate) | Lấy totals từ `GET /admin/overview` — đúng toàn DB |
+| `Settings.tsx` | Giá trị hardcoded (localhost, v5.0.0...) | Load từ `GET /admin/settings`, PUT khi save |
+
+**Files đã sửa:**
+- `client/alothanh/src/admincomponents/Overview.tsx` — rewrite hoàn toàn
+- `client/alothanh/src/admincomponents/AgentMonitor.tsx` — rewrite hoàn toàn
+- `client/alothanh/src/admincomponents/EventsManagement.tsx` — rewrite hoàn toàn
+- `client/alothanh/src/admincomponents/UserManagement.tsx` — fix stat cards
+- `client/alothanh/src/admincomponents/Settings.tsx` — kết nối API thực
+
+---
+
+#### 2. 🔒 Security Hardening — 7 lỗ hổng đã vá
+
+##### [CRITICAL-1] Admin API không có authentication
+**Trước:** `router = APIRouter(prefix="/admin")` — không guard, ai có URL là vào được.
+
+**Sau:** Inject `require_admin` toàn cục:
+```python
+# server/routers/admin/__init__.py
+router = APIRouter(
+    prefix="/admin",
+    tags=["Admin"],
+    dependencies=[Depends(require_admin)],  # ← BẮT BUỘC JWT admin
+)
+```
+
+**File mới tạo:** `server/core/security.py` — chứa `get_current_user`, `require_admin`.
+
+---
+
+##### [CRITICAL-2] Frontend admin guard giả mạo được
+**Trước:** Chỉ check `localStorage.getItem("auth_role") === "admin"` → mở DevTools gõ `localStorage.setItem("auth_role","admin")` là vào được.
+
+**Sau:** `RequireAdmin` component gọi `GET /auth/me` để verify với server trước khi render:
+```tsx
+// client/alothanh/src/index.tsx
+const ok = await verifyAdminToken(); // calls /auth/me, checks role từ DB
+if (!ok) { clearAuth(); redirect("/login"); }
+```
+
+---
+
+##### [CRITICAL-3] `/auth/me` lộ token qua URL query param
+**Trước:** `GET /auth/me?token=xxx` → token lộ trong browser history, server logs, Nginx access logs.
+
+**Sau:** Dùng `Authorization: Bearer <token>` header (RFC 6750 compliant).
+
+---
+
+##### [CRITICAL-4] SECRET_KEY yếu
+**Trước:** `SECRET_KEY=your-super-secret-key-change-it` → dễ forge JWT với role=admin.
+
+**Sau:** Key 128-char cryptographically random. Xem hướng dẫn devops bên dưới để sinh key mới.
+
+---
+
+##### [HIGH-1] Pydantic schemas không validate input
+**Trước:** Không có validator → XSS qua HTML trong `title`, mass-assignment role bất kỳ.
+
+**Sau:** `server/routers/admin/schemas.py` có validators toàn diện:
+- `EmailStr` cho email
+- HTML tag rejection (`<script>` blocked)
+- Role whitelist: `{"student", "admin", "staff"}`
+- GPA range: `0.0–4.0`
+- Capacity range: `1–100,000`
+
+---
+
+##### [HIGH-2] CORS quá rộng
+**Trước:** `allow_methods=["*"]`, `allow_headers=["*"]` → attack surface rộng.
+
+**Sau:**
+```python
+allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
+```
+
+---
+
+##### [MEDIUM-1] Swagger/OpenAPI docs public trong production
+**Sau:** Tắt hoàn toàn khi `ENVIRONMENT=production`:
+```python
+# server/main.py
+IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
+app = FastAPI(
+    docs_url=None if IS_PRODUCTION else "/api/v1/docs",
+    ...
+)
+```
+
+**Bonus:** Thêm `SecurityHeadersMiddleware` — tự động add vào mọi response:
+- `X-Frame-Options: DENY` (chống clickjacking)
+- `X-Content-Type-Options: nosniff`
+- `X-XSS-Protection: 1; mode=block`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Strict-Transport-Security` (chỉ khi production + HTTPS)
+
+---
+
+**Files đã sửa trong đợt security:**
+```
+server/core/security.py          ← FILE MỚI — JWT guards
+server/routers/admin/__init__.py ← Thêm global Depends(require_admin)
+server/routers/admin/schemas.py  ← Strict Pydantic validators
+server/routers/auth_router.py    ← /auth/me dùng Bearer header
+server/main.py                   ← CORS tighten + Security headers + docs lock
+client/alothanh/src/index.tsx    ← RequireAdmin server-verified
+.env                             ← SECRET_KEY strong + ENVIRONMENT flag
+```
+
+---
+
+## 🚀 Hướng dẫn DevOps — Deploy Production (v6.2)
+
+> 📌 **Dành riêng cho DevOps team.** Đọc kỹ toàn bộ trước khi chạy lệnh nào.
+
+---
+
+### Bước 0: Yêu cầu hạ tầng
+
+| Dịch vụ | Phiên bản | Ghi chú |
+|---------|-----------|---------|
+| Docker & Docker Compose | ≥ 24.x | Bắt buộc |
+| Python | 3.10+ | `.venv` đi kèm |
+| Node.js | ≥ 18.x | Build frontend |
+| Nginx | ≥ 1.24 | Reverse proxy + TLS |
+| PostgreSQL | 14 (trong Docker) | Port 5436 |
+| ChromaDB | latest (trong Docker) | Port 8005 |
+| MinIO | RELEASE.2024+ | Port 9005 |
+
+---
+
+### Bước 1: Clone code & cấu hình `.env`
+
+```bash
+git clone <repo-url>
+cd Graduation_Thesis
+```
+
+Tạo file `.env` **mới** dựa trên `.env.example`. **Không dùng `.env` development**:
+
+```env
+# ── Database ──────────────────────────────────────────────────────────────
+DATABASE_URL=postgresql://hvnh_user:STRONG_DB_PASS@localhost:5436/hvnh_agent_db
+
+# ── ChromaDB ──────────────────────────────────────────────────────────────
+CHROMA_DB_HOST=localhost
+CHROMA_DB_PORT=8005
+CHROMA_DB_COLLECTION=hvnh_knowledge_base
+
+# ── MinIO ─────────────────────────────────────────────────────────────────
+MINIO_ENDPOINT=localhost:9005
+MINIO_ACCESS_KEY=hvnh_minio_admin          # ← ĐỔI, không dùng minioadmin
+MINIO_SECRET_KEY=STRONG_MINIO_PASS         # ← ĐỔI, ≥ 16 ký tự
+MINIO_BUCKET_NAME=hvnh-documents
+MINIO_SECURE=False                          # True nếu MinIO có TLS
+
+# ── Security (BẮT BUỘC thay trước deploy) ────────────────────────────────
+# Sinh key: python -c "import secrets; print(secrets.token_hex(64))"
+SECRET_KEY=<PASTE_OUTPUT_CUA_LENH_TREN_VAO_DAY>
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=480
+
+# ── QUAN TRỌNG: bật production mode ──────────────────────────────────────
+ENVIRONMENT=production
+# → Khi production: Swagger docs bị tắt, HSTS header bật
+
+# ── AI APIs ───────────────────────────────────────────────────────────────
+OPENAI_API_KEY=sk-...
+TAVILY_API_KEY=tvly-...
+
+# ── n8n ───────────────────────────────────────────────────────────────────
+N8N_SCRAPE_WEBHOOK_URL=https://your-n8n.domain/webhook/scrape-jd
+N8N_SEND_EMAIL_WEBHOOK_URL=https://your-n8n.domain/webhook/send-cv
+
+# ── Telegram (optional) ───────────────────────────────────────────────────
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_CHAT_ID=...
+```
+
+> ⚠️ **Tuyệt đối không commit `.env` lên Git.** File `.gitignore` đã block, nhưng kiểm tra lại bằng `git status`.
+
+---
+
+### Bước 2: Sinh SECRET_KEY mạnh
+
+```bash
+# Chạy trên server production (KHÔNG dùng key dev):
+python3 -c "import secrets; print(secrets.token_hex(64))"
+# Copy output → paste vào SECRET_KEY= trong .env
+```
+
+---
+
+### Bước 3: Khởi động Docker services
+
+```bash
+# Khởi động PostgreSQL, ChromaDB, MinIO
+docker compose up -d
+
+# Kiểm tra tất cả đang healthy:
+docker compose ps
+# Expected: postgres ✓, chromadb ✓, minio ✓
+```
+
+---
+
+### Bước 4: Cài Python dependencies
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # Linux/Mac
+# Hoặc: .\.venv\Scripts\activate  # Windows
+
+pip install -r server/requirements.txt
+```
+
+---
+
+### Bước 5: Chạy Backend FastAPI
+
+```bash
+# Production — dùng gunicorn/uvicorn workers
+PYTHONPATH=$(pwd) .venv/bin/uvicorn server.main:app \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --workers 2 \
+  --proxy-headers \
+  --forwarded-allow-ips='*'
+
+# Hoặc dùng gunicorn:
+# PYTHONPATH=$(pwd) .venv/bin/gunicorn server.main:app \
+#   -w 2 -k uvicorn.workers.UvicornWorker \
+#   --bind 0.0.0.0:8000
+```
+
+> ✅ Verify: `curl http://localhost:8000/health` → `{"status":"healthy"}`
+
+---
+
+### Bước 6: Build Frontend React
+
+```bash
+cd client/alothanh
+
+# Tạo .env.production:
+echo "REACT_APP_API_URL=https://your-domain.com/api/v1" > .env.production
+
+# Build production bundle:
+npm install
+npm run build
+# Output → client/alothanh/build/
+```
+
+---
+
+### Bước 7: Cấu hình Nginx
+
+```nginx
+# /etc/nginx/sites-available/bavassistant
+server {
+    listen 80;
+    server_name bavassistant.io.vn;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name bavassistant.io.vn;
+
+    ssl_certificate     /etc/letsencrypt/live/bavassistant.io.vn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/bavassistant.io.vn/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    # React SPA
+    root /path/to/Graduation_Thesis/client/alothanh/build;
+    index index.html;
+
+    # SPA fallback
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # FastAPI
+    location /api/v1/ {
+        proxy_pass         http://127.0.0.1:8000/api/v1/;
+        proxy_http_version 1.1;
+        proxy_set_header   Host $host;
+        proxy_set_header   X-Real-IP $remote_addr;
+        proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+
+        # SSE streaming (bắt buộc cho chat agents)
+        proxy_buffering    off;
+        proxy_cache        off;
+        proxy_read_timeout 300s;
+        chunked_transfer_encoding on;
+    }
+}
+```
+
+```bash
+# Apply config:
+sudo ln -s /etc/nginx/sites-available/bavassistant /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# TLS (Let's Encrypt):
+sudo certbot --nginx -d bavassistant.io.vn
+```
+
+---
+
+### Bước 8: Đổi credentials MinIO (bắt buộc)
+
+```bash
+# Vào MinIO console: http://your-server:9001
+# Admin → Identity → Users → Tạo user mới với policy readwrite
+# Xóa user minioadmin mặc định
+# Cập nhật MINIO_ACCESS_KEY và MINIO_SECRET_KEY trong .env
+```
+
+---
+
+### Bước 9: Đổi mật khẩu PostgreSQL (bắt buộc)
+
+```bash
+docker exec -it hvnh_postgres psql -U postgres -c \
+  "ALTER USER postgres PASSWORD 'STRONG_NEW_PASSWORD';"
+
+# Cập nhật DATABASE_URL trong .env
+```
+
+---
+
+### Bước 10: Tạo admin user đầu tiên
+
+```bash
+# Chạy script seed admin (chỉ lần đầu):
+PYTHONPATH=$(pwd) python3 -c "
+from server.core.database import SessionLocal
+from server.models.users import User
+from passlib.context import CryptContext
+import uuid
+
+db = SessionLocal()
+pwd = CryptContext(schemes=['bcrypt'])
+admin = User(
+    id=uuid.uuid4(),
+    email='admin@hvnh.edu.vn',
+    full_name='Admin HVNH',
+    password_hash=pwd.hash('AdminHVNH@2026'),  # ← ĐỔI SAU KHI LOGIN
+    role='admin',
+    is_active=True,
+)
+db.add(admin)
+db.commit()
+print('✅ Admin created')
+"
+```
+
+> ⚠️ **Đổi mật khẩu ngay sau lần đăng nhập đầu tiên** qua trang Settings → Security.
+
+---
+
+### Bước 11: Rate limiting cho `/auth/login` (chống brute-force)
+
+Thêm vào Nginx config:
+```nginx
+# Giới hạn 5 request/phút cho login endpoint
+limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;
+
+location /api/v1/auth/login {
+    limit_req zone=login burst=3 nodelay;
+    proxy_pass http://127.0.0.1:8000/api/v1/auth/login;
+    # ... các proxy headers như trên
+}
+```
+
+---
+
+### Bước 12: Kiểm tra bảo mật sau deploy
+
+```bash
+# 1. Verify Swagger docs bị tắt (phải trả 404):
+curl -I https://bavassistant.io.vn/api/v1/docs
+# Expected: HTTP 404
+
+# 2. Verify admin endpoint yêu cầu auth (phải trả 401):
+curl -I https://bavassistant.io.vn/api/v1/admin/users
+# Expected: HTTP 401 Unauthorized
+
+# 3. Verify security headers có đủ:
+curl -I https://bavassistant.io.vn | grep -E "X-Frame|X-Content|Strict-Transport"
+# Expected: X-Frame-Options: DENY
+#           X-Content-Type-Options: nosniff
+#           Strict-Transport-Security: max-age=31536000...
+
+# 4. Verify giả mạo role không vào được admin:
+# Thử mở DevTools → Console:
+# localStorage.setItem("auth_role","admin")
+# Reload → phải bị redirect về /login (server verify fail)
+
+# 5. Test login thật sự:
+curl -X POST https://bavassistant.io.vn/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@hvnh.edu.vn","password":"AdminHVNH@2026"}'
+# Expected: {"access_token":"ey...","role":"admin",...}
+```
+
+---
+
+### ✅ Checklist Deploy Production
+
+```
+□ .env production đã tạo (KHÔNG dùng .env dev)
+□ SECRET_KEY đã sinh bằng secrets.token_hex(64) — KHÔNG dùng placeholder
+□ ENVIRONMENT=production — Swagger docs sẽ bị tắt
+□ Docker services đang chạy: postgres ✓ chromadb ✓ minio ✓
+□ Mật khẩu PostgreSQL đã đổi khỏi "postgres"
+□ MinIO credentials đã đổi khỏi "minioadmin"
+□ Backend chạy uvicorn với --proxy-headers
+□ Frontend build với REACT_APP_API_URL=https://...
+□ Nginx config: HTTPS redirect ✓, proxy_pass ✓, proxy_buffering off ✓
+□ TLS cert (Let's Encrypt) đã install
+□ Rate limiting /auth/login bật trong Nginx
+□ Admin user đã tạo, đã đổi mật khẩu mặc định
+□ Kiểm tra: GET /api/v1/docs → 404 (docs tắt)
+□ Kiểm tra: GET /api/v1/admin/users → 401 (auth guard hoạt động)
+□ Kiểm tra: Security headers có đủ X-Frame-Options, HSTS
+□ Seed dữ liệu: scholarship_ingest.py, event_ingest.py đã chạy
+□ ChromaDB collections có dữ liệu (pipeline/collections endpoint)
+□ Test login admin → vào được dashboard
+□ Test login sinh viên → vào được /chat, không vào được /admin
+```
+
+---
+
+### ⚠️ Những điều DevOps KHÔNG được làm
+
+```
+✗ KHÔNG commit file .env lên Git
+✗ KHÔNG để docs_url mở trong production (đã fix nhưng verify lại)
+✗ KHÔNG dùng SECRET_KEY placeholder "your-super-secret-key-change-it"
+✗ KHÔNG để PostgreSQL/MinIO dùng credentials mặc định
+✗ KHÔNG expose port 8005 (ChromaDB) hay 5436 (Postgres) ra public internet
+✗ KHÔNG tắt require_admin dependency trong admin/__init__.py
+```
+
+---
+
+## 🚀 Hướng dẫn Deployment cho DevOps (Cập nhật 17/04/2026)
+
+Hệ thống đã được gia cố tính tin cậy (reliability) và bảo mật (security). Dưới đây là các lưu ý quan trọng và các công việc DevOps cần thực hiện trong quá trình Deploy:
+
+### 1. Các thành phần đã được nâng cấp (Ready for Prod)
+- **Data Pipeline:** Đã cấu hình retry exponential (3 lần) khi đẩy file lên **MinIO** để tránh fail do nghẽn mạng tạm thời.
+- **RAG Engine:** 
+  - Bổ sung **LRU Cache (5 phút)** để tránh query lại database (ChromaDB) với các câu hỏi semantic trùng lặp.
+  - Tối ưu Metadata Filtering (tham số `where`) cho tất cả các Agents (`bav_event_agent`, `bav_scholarship_agent`) để đảm bảo không bị lẫn lộn nguồn dữ liệu.
+- **Monitoring:** 
+  - Đã tích hợp API endpoints kiểm tra Health Check cho PostgreSQL, ChromaDB và MinIO tại Dashboard.
+  - Streamlit Dashboard đã được thêm tab **"Pipeline Test"** để theo dõi luồng OCR -> Chunk -> Vectorize.
+- **Docker Compose:** Cập nhật `docker-compose.yml` bổ sung `healthcheck` trên PostgreSQL, ChromaDB, MinIO, đồng thời các container BE, Kong sẽ có `depends_on` kèm điều kiện `condition: service_healthy`.
+
+### 2. DevOps to-dos (Các bước phải chuẩn bị)
+1. **Môi trường & Biến Môi trường (.env):**
+    - Kiểm tra `MINIO_SECRET_KEY` và `POSTGRES_PASSWORD`. Tuyệt đối không dùng thông tin mặc định. Đảm bảo cấu hình `.env` cho Production khớp với `docker-compose.yml`.
+    - Trỏ `CORS` origins đúng với domain thật của FE. Kiểm tra dòng `allow_origins` trong `server/main.py` để không mở `*` ngoài ý muốn.
+2. **Khởi chạy hệ thống:**
+    - Deploy lệnh: `docker compose up --build -d`
+    - Quan sát log các bước init của minio và postgres, đảm bảo health checks đánh dấu `healthy`.
+3. **Data Replication (Tùy chọn):** Nạp dữ liệu cứng ban đầu cho ChromaDB qua các API endpoints đã hỗ trợ nếu deploy trên server trống (ví dụ bấm nút Nạp trong Dashboard Pipeline Menu hoặc chạy `python scripts/integration_test.py` để kiểm lại).
+4. **Nginx Reverse Proxy:** Xem và dùng file `nginx.conf` với chứng chỉ Let's Encrypt được chèn ngầm để bọc SSL cho cả hệ thống.
+
+---
+
+*Cập nhật lần cuối: 17/04/2026 — v7.0 Stability & Pipeline Readiness*

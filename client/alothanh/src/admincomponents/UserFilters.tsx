@@ -18,7 +18,6 @@ const ROLE_TABS = [
   { key: "all", label: "Tất cả" },
   { key: "student", label: "Sinh viên" },
   { key: "admin", label: "Admin" },
-  { key: "staff", label: "Nhân viên" },
 ];
 
 const STATUS_OPTIONS = [
@@ -83,14 +82,6 @@ const UserFilter: React.FC<Props> = ({ filters, onSearchChange, onFilterChange, 
             })}
           </div>
 
-          {/* Export */}
-          <button
-            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all hover:opacity-80"
-            style={{ background: "#f1f5f9", color: "#475569", border: "1px solid #e2e8f0" }}
-          >
-            <FontAwesomeIcon icon={faFileExport} />
-            Xuất CSV
-          </button>
         </div>
       </div>
 

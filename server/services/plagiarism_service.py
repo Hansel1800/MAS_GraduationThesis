@@ -1,7 +1,8 @@
 import re
 import difflib
 from typing import List, Dict, Any
-from server.services.embedding_engine import advanced_rag_search, COLLECTION_ACADEMIC_SOURCES
+from server.core.config import settings
+from server.services.embedding_engine import advanced_rag_search
 from server.core.logging_config import setup_logger
 
 logger = setup_logger("service.plagiarism")
@@ -30,7 +31,7 @@ def check_plagiarism(text: str, threshold: float = 0.5) -> Dict[str, Any]:
     # 1. Tìm nguồn tương đồng (Retrieval)
     # Tìm kiếm các đoạn văn có khả năng cao là nguồn
     candidates = advanced_rag_search(
-        COLLECTION_ACADEMIC_SOURCES, 
+        settings.COLLECTION_ACADEMIC, 
         text, 
         n_results=10, 
         candidate_pool=30

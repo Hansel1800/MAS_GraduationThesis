@@ -4,8 +4,10 @@ import { streamUserMessage, getSuggestedQuestions } from "../apis/chatApi";
 import RecruitmentPanel from "./RecruitmentPanel";
 import JobApplicationWorkspace from "./JobApplicationWorkspace";
 import JobApplicationDashboard from "./JobApplicationDashboard";
+import AgentNavigationCards from "./AgentNavigationCards";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import adminApi from "../apis/adminApi";
 
 interface Message {
   id: number;
@@ -22,6 +24,7 @@ interface MainChatProps {
   agent: string;
   sessionId: string;
   onUpdateTitle?: (title: string) => void;
+  onSelectAgent?: (agentKey: string) => void;
 }
 
 const getBotGreeting = (agent: string) => {
@@ -63,14 +66,19 @@ const getBotGreeting = (agent: string) => {
         "- Xuất báo cáo đánh giá chi tiết theo bảng biểu.\n\n" +
         "Vui lòng gửi đoạn văn hoặc upload file để bắt đầu kiểm tra.";
     case "quydinh":
+      return base + "Tôi là chuyên gia **Quy định & Quy chế HVNH**. Tôi có thể giúp bạn:\n" +
+        "- Tra cứu quy chế đào tạo, điểm rèn luyện, chuẩn đầu ra.\n" +
+        "- Giải đáp thủ tục hành chính, quy trình xin xác nhận.\n" +
+        "- Hướng dẫn các quy định thi cử, học phí, chính sách.\n\n" +
+        "Bạn muốn tra cứu quy định nào?";
     case "chatbot":
     default:
-      return base + "Tôi có thể giúp bạn tra cứu nhanh các thông tin chung về:\n" +
-        "- Quy chế đào tạo & chuẩn đầu ra.\n" +
-        "- Thông tin học bổng & hỗ trợ tài chính.\n" +
-        "- Lịch trình sự kiện & hội thảo khoa học.\n" +
-        "- Hướng dẫn và các quy trình hành chính.\n\n" +
-        "Hôm nay tôi có thể hỗ trợ gì cho bạn?";
+      return "👋 Xin chào! Tôi là **BAV Assistant** — trợ lý AI trung tâm của Học viện Ngân hàng.\n\n" +
+        "Tôi đóng vai trò **điều hướng thông minh**: lắng nghe câu hỏi của bạn và kết nối với đúng chuyên gia AI phù hợp nhất.\n\n" +
+        "Bạn có thể:\n" +
+        "- **Nhập câu hỏi** ngay bên dưới — tôi sẽ tự phân tích và chuyển đến đúng agent.\n" +
+        "- **Bấm trực tiếp** vào chuyên gia mong muốn bên dưới để bắt đầu ngay.\n\n" +
+        "Hôm nay bạn cần hỗ trợ gì?";
   }
 };
 
@@ -86,7 +94,7 @@ const AGENT_LABELS: { [key: string]: string } = {
   plagiarism: "Kiểm tra đạo văn",
 };
 
-const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) => {
+const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, onSelectAgent }) => {
   const [allMessages, setAllMessages] = useState<{ [sid: string]: Message[] }>({});
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -221,7 +229,8 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
     setAllMessages((prev) => ({ ...prev, [sessionId]: withUser }));
 
     // Auto-update session title and save to DB if it's the first user message
-    if (currentMsgs.length <= 1) {
+    const userMsgCount = currentMsgs.filter(m => m.sender === "user").length;
+    if (userMsgCount === 0) {
       const topic = text.length > 30 ? text.substring(0, 30) + "..." : text;
 
       // Update local state via App.tsx prop
@@ -435,21 +444,47 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                                             {widgetData.fields.map((field: string, idx: number) => (
                                               <div key={idx}>
                                                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">{field}</label>
-                                                <input type="text" className="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700" placeholder={`Nhập ${field.toLowerCase()}...`} />
+                                                <input 
+                                                  id={`scholarship-${idx}-${msg.id}`}
+                                                  type="text" 
+                                                  className="w-full text-sm p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700" 
+                                                  placeholder={`Nhập ${field.toLowerCase()}...`} 
+                                                />
                                               </div>
                                             ))}
                                           </div>
                                           <button
                                             className="w-full mt-2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors"
-                                            onClick={(e) => {
+                                            onClick={async (e) => {
                                               const btn = e.currentTarget;
-                                              btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang gửi hồ sơ...';
-                                              setTimeout(() => {
+                                              const originalText = btn.innerHTML;
+                                              try {
+                                                btn.disabled = true;
+                                                btn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[18px]">sync</span> Đang gửi hồ sơ...';
+                                                
+                                                const payload = {
+                                                  scholarship_id: widgetData.scholarship_id || "internal_id",
+                                                  scholarship_title: widgetData.scholarship_name,
+                                                  full_name: (document.getElementById(`scholarship-0-${msg.id}`) as HTMLInputElement)?.value,
+                                                  student_id: (document.getElementById(`scholarship-1-${msg.id}`) as HTMLInputElement)?.value,
+                                                  email: (document.getElementById(`scholarship-2-${msg.id}`) as HTMLInputElement)?.value,
+                                                  phone: (document.getElementById(`scholarship-3-${msg.id}`) as HTMLInputElement)?.value,
+                                                  gpa: parseFloat((document.getElementById(`scholarship-4-${msg.id}`) as HTMLInputElement)?.value || "0"),
+                                                  reason: (document.getElementById(`scholarship-5-${msg.id}`) as HTMLInputElement)?.value,
+                                                };
+
+                                                await adminApi.applyScholarship(payload);
+                                                
                                                 btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Nộp thành công!';
                                                 btn.classList.replace("bg-blue-600", "bg-green-600");
                                                 btn.classList.replace("hover:bg-blue-700", "hover:bg-green-700");
                                                 sendMessage(`Tôi đã nộp đơn đăng ký học bổng: ${widgetData.scholarship_name} thành công.`);
-                                              }, 1000);
+                                              } catch (err: any) {
+                                                console.error(err);
+                                                btn.disabled = false;
+                                                btn.innerHTML = originalText;
+                                                alert("Có lỗi xảy ra: " + err.message);
+                                              }
                                             }}
                                           >
                                             <span className="material-symbols-outlined text-[18px]">send</span>
@@ -587,20 +622,20 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                                               <div className='space-y-3'>
                                                 <p className='text-sm text-slate-600 dark:text-slate-400 text-center font-medium'>✨ Điền thông tin để xác nhận chỗ ngồi của bạn.</p>
                                                 <div className='grid gap-3'>
-                                                  {widgetData.fields.map((field, idx) => (
+                                                  {widgetData.fields.map((field: string, idx: number) => (
                                                     <div key={idx} className='space-y-1'>
                                                       <label className='text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight ml-1'>{field}</label>
-                                                      <input
-                                                        id={`evt-field-${widgetData.event_id}-${idx}`}
-                                                        type={field.toLowerCase().includes('email') ? 'email' : field.toLowerCase().includes('số điện thoại') ? 'tel' : 'text'}
-                                                        className='w-full text-sm p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none'
-                                                        placeholder={`Nhập ${field.toLowerCase()}...`}
+                                                      <input 
+                                                        id={`event-reg-${idx}-${msg.id}`}
+                                                        type='text' 
+                                                        className='w-full text-sm p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all outline-none' 
+                                                        placeholder={`Điền ${field.toLowerCase()}...`} 
                                                       />
                                                     </div>
                                                   ))}
                                                 </div>
                                                 <button
-                                                  className='w-full mt-2 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20 active:scale-[0.98]'
+                                                  className='w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-indigo-200 dark:shadow-none transition-all active:scale-[0.98]'
                                                   onClick={async (e) => {
                                                     const btn = e.currentTarget;
                                                     const originalHTML = btn.innerHTML;
@@ -784,8 +819,16 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle }) 
                             <span className="text-[10px] text-slate-400 ml-1">Cải thiện phản hồi</span>
                           </div>
                         )}
+                        {/* Navigation Cards — only for chatbot greeting */}
+                        {msg.id === 1 && agent === "chatbot" && onSelectAgent && (
+                          <AgentNavigationCards
+                            onSelectAgent={onSelectAgent}
+                            onSendMessage={(q) => sendMessage(q)}
+                          />
+                        )}
+
                         {/* Suggestions (only for the initial greeting or when relevant) */}
-                        {msg.id === 1 && suggestions.length > 0 && (
+                        {msg.id === 1 && suggestions.length > 0 && agent !== "chatbot" && (
                           <div className="mt-4 flex flex-wrap gap-2">
                             {suggestions.map((q, idx) => (
                               <button

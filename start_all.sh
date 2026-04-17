@@ -8,6 +8,9 @@ echo "🚀 Bắt đầu khởi chạy bộ hệ thống BAV Global Multi-Agent..
 # Lấy đường dẫn gốc hiện tại (nơi đặt file .sh)
 BASE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 export PYTHONPATH="$BASE_DIR"
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONIOENCODING="utf-8"
+export PYTHONUTF8=1
 
 # 1. Chạy Backend (FastAPI)
 echo "➤ [1/4] Đang khởi động FastAPI Backend (Port 8000)..."
@@ -23,7 +26,7 @@ FRONTEND_PID=$!
 # 3. Chạy Streamlit
 echo "➤ [3/4] Đang khởi động Streamlit Dashboard..."
 cd "$BASE_DIR"
-"$BASE_DIR/.venv/Scripts/streamlit" run "$BASE_DIR/dashboard/monitor.py" &
+"$BASE_DIR/.venv/Scripts/streamlit" run "$BASE_DIR/dashboard/app.py" --server.runOnSave true &
 STREAM_PID=$!
 
 # 4. Chạy Ngrok

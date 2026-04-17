@@ -10,8 +10,10 @@ Endpoints:
   GET  /api/pipeline/search/{name} — Tìm kiếm semantic trong collection
   DELETE /api/pipeline/delete/{name} — Xóa chunks theo filter metadata
 """
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Query, Depends
 from typing import Optional, List
+from server.core.security import get_api_key
+from server.core.config import settings
 
 from server.services.data_pipeline import (
     prepare_pipeline,
@@ -31,11 +33,12 @@ router = APIRouter()
 async def pipeline_preview(
     file: UploadFile = File(None),
     raw_text: Optional[str] = Form(None),
-    collection: str = Form("hvnh_knowledge_base"),
+    collection: str = Form(settings.COLLECTION_KNOWLEDGE),
     doc_type: str = Form("general"),
     source: Optional[str] = Form(None),
     chunk_size: int = Form(700),
     chunk_overlap: int = Form(80),
+    api_key: str = Depends(get_api_key)
 ):
     """
     Preview pipeline result — chạy Extract → Clean → Chunk nhưng KHÔNG lưu vào ChromaDB.
@@ -74,7 +77,7 @@ async def pipeline_preview(
 
 
 @router.post("/commit")
-async def pipeline_commit(pipeline_id: str = Form(...)):
+async def pipeline_commit(pipeline_id: str = Form(...), api_key: str = Depends(get_api_key)):
     """
     Commit pipeline đã preview vào ChromaDB.
     pipeline_id là ID trả về từ /preview.
@@ -91,11 +94,12 @@ async def pipeline_commit(pipeline_id: str = Form(...)):
 async def pipeline_quick_ingest(
     file: UploadFile = File(None),
     raw_text: Optional[str] = Form(None),
-    collection: str = Form("hvnh_knowledge_base"),
+    collection: str = Form(settings.COLLECTION_KNOWLEDGE),
     doc_type: str = Form("general"),
     source: Optional[str] = Form(None),
     chunk_size: int = Form(700),
     chunk_overlap: int = Form(80),
+    api_key: str = Depends(get_api_key)
 ):
     """
     Quick ingest — prepare + commit ngay (không cần review).
@@ -271,6 +275,7 @@ async def pipeline_delete(
     filename: Optional[str] = Query(None, description="Xóa theo tên file (vd: DoAnCNTT.pdf)"),
     source: Optional[str] = Query(None, description="Xóa theo source path"),
     dry_run: bool = Query(True, description="True = chỉ đếm, không xóa thật | False = xóa thật"),
+    api_key: str = Depends(get_api_key)
 ):
     """
     Xóa chunks khỏi ChromaDB collection theo filter metadata.

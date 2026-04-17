@@ -49,6 +49,4 @@ passlib[bcrypt]>=1.7.4
 sse-starlette>=1.6.5
 
 # Monitoring & Dashboard
-streamlit>=1.30.0
-plotly>=5.18.0
 pandas>=2.1.0

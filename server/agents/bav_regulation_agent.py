@@ -16,13 +16,13 @@ from langchain_core.runnables import RunnableConfig
 from server.core.config import settings
 from server.core.logging_config import setup_logger
 from server.services.embedding_engine import (
-    advanced_rag_search, format_rag_context, COLLECTION_KNOWLEDGE
+    advanced_rag_search, format_rag_context
 )
 
 logger = setup_logger("agent.quy_che")
 
-# Collection ChromaDB cho quy chế HVNH (alias vào COLLECTION_KNOWLEDGE)
-REGULATION_COLLECTION = COLLECTION_KNOWLEDGE
+# Collection ChromaDB cho quy chế HVNH
+REGULATION_COLLECTION = settings.COLLECTION_REGULATIONS
 
 
 # =====================================================

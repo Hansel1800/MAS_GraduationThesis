@@ -24,15 +24,21 @@ from typing import Optional
 
 from server.services.file_parser import extract_text_from_bytes, detect_format
 from server.services.data_cleaner import clean_text_to_markdown_regex
+from server.core.config import settings
 from server.services.embedding_engine import (
     chunk_text,
     embed_and_upsert,
     get_chroma_client,
     get_or_create_collection,
     COLLECTION_KNOWLEDGE,
-    COLLECTION_JOBS,
+    COLLECTION_REGULATIONS,
+    COLLECTION_ACADEMIC,
     COLLECTION_IT_KNOWLEDGE,
-    COLLECTION_ACADEMIC_SOURCES,
+    COLLECTION_EVENTS,
+    COLLECTION_SCHOLARSHIPS,
+    COLLECTION_RESEARCH,
+    COLLECTION_JOB_JD,
+    COLLECTION_CV_CACHE,
 )
 from server.core.logging_config import setup_logger
 
@@ -40,15 +46,15 @@ logger = setup_logger("service.data_pipeline")
 
 # ── Collection registry: tên hiển thị + mô tả ────────────────────────────
 COLLECTION_REGISTRY = {
-    "hvnh_knowledge_base":  {"label": "Quy chế & Văn bản hành chính", "agent": "regulation"},
-    "hvnh_majors":          {"label": "Thông tin ngành học", "agent": "regulation"},
-    "hvnh_events":          {"label": "Sự kiện & Hội thảo", "agent": "event"},
-    "hvnh_scholarships":    {"label": "Học bổng sinh viên", "agent": "scholarship"},
-    "job_jd_cache":         {"label": "JD tuyển dụng", "agent": "job"},
-    "user_cv_cache":        {"label": "CV người dùng", "agent": "job"},
-    "it_knowledge_base":    {"label": "Tài liệu học tập CNTT", "agent": "it_study"},
-    "academic_sources":     {"label": "Nguồn đối soát đạo văn", "agent": "plagiarism"},
-    "nghien_cuu_khoa_hoc":  {"label": "Nghiên cứu khoa học", "agent": "research"},
+    settings.COLLECTION_KNOWLEDGE:  {"label": "Quy chế & Văn bản hành chính", "agent": "regulation"},
+    settings.COLLECTION_REGULATIONS: {"label": "Quy định & Chính sách", "agent": "regulation"},
+    settings.COLLECTION_EVENTS:      {"label": "Sự kiện & Hội thảo", "agent": "event"},
+    settings.COLLECTION_SCHOLARSHIPS: {"label": "Học bổng sinh viên", "agent": "scholarship"},
+    settings.COLLECTION_JOB_JD:      {"label": "JD tuyển dụng", "agent": "job"},
+    settings.COLLECTION_CV_CACHE:    {"label": "CV người dùng", "agent": "job"},
+    settings.COLLECTION_IT_KNOWLEDGE: {"label": "Tài liệu học tập CNTT", "agent": "it_study"},
+    settings.COLLECTION_ACADEMIC:     {"label": "Nguồn đối soát đạo văn", "agent": "plagiarism"},
+    settings.COLLECTION_RESEARCH:     {"label": "Nghiên cứu khoa học", "agent": "research"},
 }
 
 
@@ -268,6 +274,51 @@ def prepare_pipeline(
     )
     return result
 
+def _log_to_db_and_minio(result: PipelineResult):
+    try:
+        from server.core.minio_client import minio_client
+        from server.core.database import SessionLocal
+        from server.models.documents import Document
+
+        bucket_name = result.collection_name.replace("_", "-")[:63] # MinIO bucket names standard
+        minio_client.create_bucket_if_not_exists(bucket_name, make_public=True)
+
+        # Determinte file format
+        file_ext = "txt"
+        if result.raw_format == "markdown": file_ext = "md"
+        elif result.raw_format == "html": file_ext = "html"
+        
+        # Create safe filename from source
+        safe_source = "".join([c if c.isalnum() else "_" for c in result.source])[:50]
+        filename = f"{result.pipeline_id}_{safe_source}.{file_ext}"
+
+        # Upload exact textual content to MinIO
+        minio_url = "unavailable"
+        if result.raw_text:
+            file_bytes = result.raw_text.encode("utf-8")
+            minio_url = minio_client.upload_bytes(bucket_name, filename, file_bytes, content_type="text/plain")
+
+        # Save record to Postgres Document table
+        with SessionLocal() as db:
+            doc = Document(
+                title=result.source,
+                content=result.raw_text,
+                doc_type=result.doc_type,
+                source_url=result.source,
+                minio_path=minio_url,
+                raw_file_path=filename,
+                chroma_collection=result.collection_name,
+                chunk_count=result.chunk_count,
+                processing_status="done"
+            )
+            db.add(doc)
+            db.commit()
+            
+        logger.info(f"[DB Pipeline] Successfully saved {filename} to PG DB and MinIO (url: {minio_url})")
+    except Exception as e:
+        logger.error(f"[DB Pipeline] Error saving to Postgres DB/MinIO: {e}")
+
+
 
 def execute_pipeline(pipeline_id: str) -> dict:
     """
@@ -310,6 +361,10 @@ def execute_pipeline(pipeline_id: str) -> dict:
         del _pending_pipelines[pipeline_id]
 
         logger.info(f"[Pipeline:{pipeline_id}] COMMITTED | {committed} chunks → {result.collection_name}")
+        
+        # Gọi bước lưu trữ file gốc sang PostgreSQL DB và MinIO để Admin có thể thao tác ở UI
+        _log_to_db_and_minio(result)
+
         return {
             "status": "committed",
             "pipeline_id": pipeline_id,

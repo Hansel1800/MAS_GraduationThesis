@@ -154,6 +154,7 @@ const App: React.FC = () => {
             agent={selectedAgent}
             sessionId={selectedSessionId}
             onUpdateTitle={(title) => updateSessionTitle(selectedSessionId, title)}
+            onSelectAgent={handleSelectAgent}
           />
         )}
       </main>

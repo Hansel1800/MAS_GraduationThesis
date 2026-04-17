@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 from server.core.config import settings
 from server.core.logging_config import setup_logger
 from server.services.embedding_engine import (
-    advanced_rag_search, format_rag_context, COLLECTION_IT_KNOWLEDGE
+    advanced_rag_search, format_rag_context
 )
 
 logger = setup_logger("agent.bav_it_study")
@@ -26,7 +26,7 @@ def search_it_materials(query: str) -> str:
     Dùng khi sinh viên hỏi về kiến thức chuyên ngành CNTT.
     """
     results = advanced_rag_search(
-        COLLECTION_IT_KNOWLEDGE, 
+        settings.COLLECTION_IT_KNOWLEDGE, 
         query, 
         n_results=5, 
         candidate_pool=20

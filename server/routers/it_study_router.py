@@ -6,6 +6,7 @@ from server.agents.bav_it_study_agent import stream_it_study_agent
 from server.services.data_pipeline import quick_ingest
 from server.core.minio_client import minio_client
 from server.core.logging_config import setup_logger
+from server.core.config import settings
 
 logger = setup_logger("api.it_study")
 
@@ -20,7 +21,7 @@ async def ingest_it_study_documents(
     chunk_size: int = Form(700),
 ):
     """
-    Upload tài liệu CNTT vào ChromaDB `it_knowledge_base`.
+    Upload tài liệu CNTT vào ChromaDB `BAV_IT_Knowledge_Base`.
     Gọi endpoint này nhiều lần để upload nhiều file.
     Hỗ trợ: PDF, DOCX, DOC, TXT.
     """
@@ -43,7 +44,7 @@ async def ingest_it_study_documents(
 
         # 2️⃣ Embed vào ChromaDB (vector search)
         outcome = quick_ingest(
-            collection_name="it_knowledge_base",
+            collection_name=settings.COLLECTION_IT_KNOWLEDGE,
             source=f"it_study/{subject}/{filename}",
             doc_type=doc_type,
             raw_bytes=raw_bytes,
@@ -65,7 +66,7 @@ async def ingest_it_study_documents(
                 "status":          "✅ success",
                 "file":            filename,
                 "chunks_committed": outcome.get("chunks_committed", 0),
-                "collection":      "it_knowledge_base",
+                "collection":      settings.COLLECTION_IT_KNOWLEDGE,
                 "minio_url":       minio_url,
                 "minio_bucket":    "it-materials",
                 "note": f"File đã lưu trữ tại MinIO và được index vào ChromaDB.",

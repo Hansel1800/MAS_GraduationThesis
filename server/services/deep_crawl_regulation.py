@@ -21,7 +21,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from server.services.file_parser import extract_text_from_bytes
-from server.services.embedding_engine import ingest_text_to_collection, COLLECTION_KNOWLEDGE
+from server.services.embedding_engine import ingest_text_to_collection
 from server.core.logging_config import setup_logger
 
 logger = setup_logger("services.deep_crawl")
@@ -327,7 +327,7 @@ def _save_to_postgres(title: str, source_url: str, doc_type: str, chunk_count: i
                 language="vi",
                 processing_status="done",
                 chunk_count=chunk_count,
-                chroma_collection=COLLECTION_KNOWLEDGE,
+                chroma_collection=settings.COLLECTION_KNOWLEDGE,
                 raw_file_path=raw_path,
                 processed_file_path=proc_path
             )
@@ -556,7 +556,7 @@ async def deep_crawl_regulation_listing(
 
                 # Index vào ChromaDB
                 chunk_count = ingest_text_to_collection(
-                    collection_name=COLLECTION_KNOWLEDGE,
+                    collection_name=settings.COLLECTION_KNOWLEDGE,
                     text=full_text[:60000],
                     source=file_url,
                     extra_metadata={

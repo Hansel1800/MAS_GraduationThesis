@@ -3,6 +3,7 @@ Admin Data Management Router — ChromaDB ingest triggers & stats
 Endpoints: /admin/data/...
 """
 from fastapi import APIRouter
+from server.core.config import settings
 
 router = APIRouter(tags=["Admin — Data"])
 
@@ -44,12 +45,12 @@ def get_chromadb_stats():
     from server.services.embedding_engine import get_chroma_client
 
     collections_to_check = [
-        ("hvnh_knowledge_base", "Quy chế & Văn bản"),
-        ("hvnh_events", "Sự kiện & Hội thảo"),
-        ("hvnh_scholarships", "Học bổng"),
-        ("job_jd_cache", "Tuyển dụng / JD"),
-        ("it_knowledge_base", "Tài liệu học tập CNTT"),
-        ("academic_sources", "Nguồn đối soát đạo văn"),
+        (settings.COLLECTION_KNOWLEDGE, "Quy chế & Văn bản"),
+        (settings.COLLECTION_EVENTS, "Sự kiện & Hội thảo"),
+        (settings.COLLECTION_SCHOLARSHIPS, "Học bổng"),
+        (settings.COLLECTION_JOBS, "Tuyển dụng / JD"),
+        (settings.COLLECTION_IT_KNOWLEDGE, "Tài liệu học tập CNTT"),
+        (settings.COLLECTION_ACADEMIC, "Nguồn đối soát đạo văn"),
     ]
 
     stats = []
@@ -66,3 +67,31 @@ def get_chromadb_stats():
         return {"error": f"ChromaDB connection failed: {e}", "stats": []}
 
     return {"stats": stats, "total_documents": sum(s["documents"] for s in stats)}
+
+
+from fastapi import UploadFile, File, Form
+from typing import Optional
+
+@router.post("/data/pipeline/test", summary="[Admin] Test Data Pipeline: Upload -> Clean -> Chunk -> Embed")
+async def test_data_pipeline(
+    file: UploadFile = File(...),
+    doc_type: str = Form("general"),
+    collection: str = Form(settings.COLLECTION_KNOWLEDGE),
+):
+    """
+    Test toàn bộ data pipeline: Extract -> Clean -> Chunk -> Commit.
+    Dành cho mục đích debug pipeline và kiểm tra OCR/Regex.
+    """
+    from server.services.data_pipeline import quick_ingest
+    
+    file_bytes = await file.read()
+    
+    result = quick_ingest(
+        collection_name=collection,
+        source=file.filename,
+        doc_type=doc_type,
+        raw_bytes=file_bytes,
+        filename=file.filename,
+    )
+    
+    return result

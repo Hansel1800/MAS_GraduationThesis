@@ -210,8 +210,78 @@ CREATE INDEX idx_documents_status        ON documents(agent_id, processing_statu
 CREATE INDEX idx_documents_content_fts   ON documents USING gin(to_tsvector('simple', content));
 CREATE INDEX idx_chunks_document         ON document_chunks(document_id);
 
+CREATE INDEX idx_chunks_document         ON document_chunks(document_id);
+
 -- =====================================================
--- 7. WEB SCRAPING (n8n integration)
+-- 7. EVENTS & SCHOLARSHIPS (New in v3.1)
+-- =====================================================
+
+CREATE TABLE events (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_id          VARCHAR(50) UNIQUE NOT NULL,             -- Human-readable ID
+    title             VARCHAR(500) NOT NULL,
+    description       TEXT,
+    date              TIMESTAMP WITH TIME ZONE,
+    location          VARCHAR(255),
+    capacity          INT DEFAULT 0,
+    registered        INT DEFAULT 0,
+    credit_points     INT DEFAULT 0,                           -- RL points
+    category          VARCHAR(100),                            -- workshop, seminar, sports
+    status            VARCHAR(50) DEFAULT 'upcoming',          -- upcoming, ongoing, ended
+    banner_url        TEXT,
+    is_active         BOOLEAN DEFAULT true,
+    created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE event_registrations (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_id          VARCHAR(50) REFERENCES events(event_id) ON DELETE CASCADE,
+    event_name        VARCHAR(500),
+    ho_va_ten         VARCHAR(255) NOT NULL,
+    ma_sinh_vien      VARCHAR(20) NOT NULL,
+    so_dien_thoai     VARCHAR(20),
+    email             VARCHAR(255),
+    lop_khoa_hoc      VARCHAR(255),
+    created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE scholarships (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title             VARCHAR(500) NOT NULL,
+    provider          VARCHAR(255) NOT NULL,
+    amount            VARCHAR(255),
+    description       TEXT,
+    deadline          TIMESTAMP WITH TIME ZONE,
+    gpa_required      FLOAT DEFAULT 0.0,
+    category          VARCHAR(50) DEFAULT 'internal',          -- internal, external
+    status            VARCHAR(50) DEFAULT 'open',              -- open, closed, draft
+    applicants        INT DEFAULT 0,
+    banner_url        TEXT,
+    is_active         BOOLEAN DEFAULT true,
+    created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE scholarship_applications (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scholarship_id    UUID REFERENCES scholarships(id) ON DELETE CASCADE,
+    scholarship_title VARCHAR(500),
+    full_name         VARCHAR(255) NOT NULL,
+    student_id        VARCHAR(20) NOT NULL,
+    email             VARCHAR(255),
+    phone             VARCHAR(20),
+    gpa               FLOAT,
+    reason            TEXT,
+    created_at        TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_events_id ON events(event_id);
+CREATE INDEX idx_event_reg_event ON event_registrations(event_id);
+CREATE INDEX idx_scholarship_apps ON scholarship_applications(scholarship_id);
+
+-- =====================================================
+-- 8. WEB SCRAPING (n8n integration)
 -- =====================================================
 
 CREATE TABLE scrape_jobs (
@@ -245,8 +315,10 @@ CREATE TABLE scrape_runs (
 CREATE INDEX idx_scrape_jobs_agent ON scrape_jobs(agent_id);
 CREATE INDEX idx_scrape_runs_job   ON scrape_runs(job_id);
 
+CREATE INDEX idx_scrape_runs_job   ON scrape_runs(job_id);
+
 -- =====================================================
--- 8. ANALYTICS & USAGE
+-- 9. ANALYTICS & USAGE
 -- =====================================================
 
 CREATE TABLE usage_events (
@@ -266,8 +338,10 @@ CREATE INDEX idx_usage_user    ON usage_events(user_id);
 CREATE INDEX idx_usage_agent   ON usage_events(agent_id);
 CREATE INDEX idx_usage_created ON usage_events(created_at);
 
+CREATE INDEX idx_usage_created ON usage_events(created_at);
+
 -- =====================================================
--- 9. NOTIFICATIONS
+-- 10. NOTIFICATIONS
 -- =====================================================
 
 CREATE TABLE notifications (
@@ -286,8 +360,10 @@ CREATE TABLE notifications (
 CREATE INDEX idx_notifications_user    ON notifications(user_id);
 CREATE INDEX idx_notifications_unread  ON notifications(user_id, is_read);
 
+CREATE INDEX idx_notifications_unread  ON notifications(user_id, is_read);
+
 -- =====================================================
--- 10. SYSTEM CONFIG & AUDIT
+-- 11. SYSTEM CONFIG & AUDIT
 -- =====================================================
 
 CREATE TABLE system_configs (
@@ -313,8 +389,10 @@ CREATE TABLE audit_logs (
 CREATE INDEX idx_audit_user   ON audit_logs(user_id);
 CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id);
 
+CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id);
+
 -- =====================================================
--- 11. TRIGGERS
+-- 12. TRIGGERS
 -- =====================================================
 
 CREATE OR REPLACE FUNCTION update_timestamp()
@@ -329,6 +407,8 @@ CREATE TRIGGER trg_users_updated         BEFORE UPDATE ON users         FOR EACH
 CREATE TRIGGER trg_agents_updated        BEFORE UPDATE ON agents        FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_conversations_updated BEFORE UPDATE ON conversations FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_documents_updated     BEFORE UPDATE ON documents     FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+CREATE TRIGGER trg_events_updated        BEFORE UPDATE ON events        FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+CREATE TRIGGER trg_scholarships_updated  BEFORE UPDATE ON scholarships  FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_scrape_jobs_updated   BEFORE UPDATE ON scrape_jobs   FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 
 -- Auto-set conversation title from first user message
@@ -346,8 +426,10 @@ CREATE TRIGGER trg_auto_conversation_title
     AFTER INSERT ON messages
     FOR EACH ROW EXECUTE FUNCTION set_conversation_title();
 
+    FOR EACH ROW EXECUTE FUNCTION set_conversation_title();
+
 -- =====================================================
--- 12. VIEWS
+-- 13. VIEWS
 -- =====================================================
 
 CREATE VIEW agent_performance_summary AS
@@ -377,8 +459,10 @@ SELECT
 FROM usage_events
 GROUP BY DATE(created_at), agent_id;
 
+GROUP BY DATE(created_at), agent_id;
+
 -- =====================================================
--- 13. SEED DATA - AGENTS
+-- 14. SEED DATA - AGENTS
 -- =====================================================
 
 INSERT INTO agents (agent_code, name, description, system_prompt, category, display_order) VALUES
@@ -410,8 +494,10 @@ INSERT INTO agents (agent_code, name, description, system_prompt, category, disp
  'You are an HVNH administrative assistant. Guide students step-by-step through procedures like enrollment, transcripts, leave of absence, and transfers.',
  'administrative', 6);
 
+  'administrative', 6);
+
 -- =====================================================
--- 14. SEED DATA - MAJORS
+-- 15. SEED DATA - MAJORS
 -- =====================================================
 
 INSERT INTO majors (code, name, faculty, display_order) VALUES
@@ -423,8 +509,10 @@ INSERT INTO majors (code, name, faculty, display_order) VALUES
 ('KINHTE',   'Economics',                        'Faculty of Economics',         6),
 ('LUATKT',   'Business Law',                     'Faculty of Law',              7);
 
+('LUATKT',   'Business Law',                     'Faculty of Law',              7);
+
 -- =====================================================
--- 15. SEED DATA - COURSES (Finance & Banking sample)
+-- 16. SEED DATA - COURSES (Finance & Banking sample)
 -- =====================================================
 
 INSERT INTO courses (code, name, major_code, credits, suggested_semester, course_type, chroma_collection) VALUES
@@ -450,8 +538,10 @@ INSERT INTO courses (code, name, major_code, credits, suggested_semester, course
 ('CSN03',   'Money & Banking',                NULL,     3, 2, 'foundation','course_csn03'),
 ('CSN04',   'Financial Theory',               NULL,     3, 2, 'foundation','course_csn04');
 
+('CSN04',   'Financial Theory',               NULL,     3, 2, 'foundation','course_csn04');
+
 -- =====================================================
--- 16. SYSTEM CONFIGURATION DEFAULTS
+-- 17. SYSTEM CONFIGURATION DEFAULTS
 -- =====================================================
 
 INSERT INTO system_configs (key, value, description) VALUES

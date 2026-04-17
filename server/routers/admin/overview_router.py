@@ -129,3 +129,39 @@ def get_service_health(db: Session = Depends(get_db)):
         services.append({"name": "MinIO", "status": "warning", "latency_ms": None})
 
     return {"services": services, "checked_at": datetime.now(timezone.utc).isoformat()}
+
+
+@router.get("/pipeline/health")
+def get_pipeline_health(db: Session = Depends(get_db)):
+    """Kiểm tra health chi tiết của data pipeline"""
+    result = {"chromadb": {}, "minio": "unknown", "postgres": "unknown"}
+    
+    # 1. PostgreSQL
+    try:
+        from sqlalchemy import text
+        db.execute(text("SELECT 1"))
+        result["postgres"] = "ok"
+    except Exception as e:
+        result["postgres"] = str(e)
+        
+    # 2. MinIO
+    try:
+        from server.core.minio_client import minio_client
+        if minio_client.client.bucket_exists("hvnh-documents"):
+             result["minio"] = "ok"
+        else:
+             result["minio"] = "missing bucket: hvnh-documents"
+    except Exception as e:
+        result["minio"] = str(e)
+        
+    # 3. ChromaDB
+    try:
+        from server.services.embedding_engine import get_chroma_client
+        client = get_chroma_client()
+        collections = client.list_collections()
+        for col in collections:
+            result["chromadb"][col.name] = col.count()
+    except Exception as e:
+        result["chromadb"] = {"error": str(e)}
+
+    return result

@@ -329,9 +329,10 @@ def embed_and_upsert(
     return total
 
 
-# ──────────────────────────────────────────────────────
-# 5. SEMANTIC SEARCH — Tái sử dụng ở mọi agent
-# ──────────────────────────────────────────────────────
+import time
+
+_semantic_cache = {}
+
 def semantic_search(
     collection_name: str,
     query: str,
@@ -340,18 +341,17 @@ def semantic_search(
     max_chars: int = 4000,  # Tổng context tối đa trả về (để kiểm soát token LLM)
 ) -> list[dict]:
     """
-    Semantic search trong một ChromaDB collection.
-    Trả về list[dict] với keys: document, metadata, distance.
-    
-    Tổng độ dài tất cả documents được giới hạn bằng `max_chars`.
-    
-    Args:
-        collection_name: Tên collection ChromaDB
-        query: Câu hỏi tìm kiếm
-        n_results: Số kết quả tối đa
-        where: Filter metadata (ChromaDB where clause)
-        max_chars: Tổng ký tự tối đa của context trả về
+    Semantic search trong một ChromaDB collection (có LRU Cache 5 phút).
     """
+    import json
+    where_str = json.dumps(where, sort_keys=True) if where else ""
+    cache_key = (collection_name, query, n_results, where_str, max_chars)
+    current_time = time.time()
+    if cache_key in _semantic_cache:
+        cached_data, exp_time = _semantic_cache[cache_key]
+        if current_time < exp_time:
+            logger.info(f"[semantic_search] Cache hit for '{query[:40]}'")
+            return cached_data
     try:
         client = get_chroma_client()
         col = client.get_collection(collection_name)
@@ -382,6 +382,14 @@ def semantic_search(
             char_count += len(doc)
         
         logger.info(f"[semantic_search] {collection_name} query='{query[:40]}' → {len(output)} results ({char_count} chars)")
+        
+        # Cache mgmt
+        if len(_semantic_cache) > 100:
+            keys_to_del = list(_semantic_cache.keys())[:20]
+            for k in keys_to_del:
+                _semantic_cache.pop(k, None)
+        _semantic_cache[cache_key] = (output, current_time + 300)
+        
         return output
     
     except Exception as e:
@@ -431,13 +439,35 @@ def ingest_text_to_collection(
         for i in range(len(chunks))
     ]
     
-    return embed_and_upsert(collection_name, chunks, metadatas, ids=ids)
+    total = embed_and_upsert(collection_name, chunks, metadatas, ids=ids)
+    logger.info(f"[ingest_text_to_collection] Indexed {total} chunks to '{collection_name}' (source: '{source}')")
+    return total
 
 
 
 # ──────────────────────────────────────────────────────
 # 7. ADVANCED RAG — Hybrid BM25 + Semantic + RRF Fusion
 # ──────────────────────────────────────────────────────
+
+_QUERY_EXPANSION_DICT = {
+    "học bổng": "học bổng, hỗ trợ tài chính, trợ cấp, suất học bổng",
+    "việc làm": "việc làm, tuyển dụng, thực tập, job, career, công việc",
+    "đăng ký môn": "đăng ký môn học, tín chỉ, thời khóa biểu",
+    "đạo văn": "đạo văn, sao chép, trùng lặp tài liệu, plagiarism",
+    "nghiên cứu": "nghiên cứu khoa học, nckh, bài báo khoa học, paper, đề tài",
+    "thực tập": "thực tập, internship, kiến tập, tuyển dụng",
+}
+
+def _expand_query(query: str) -> str:
+    tokens = query.split()
+    if len(tokens) >= 10:
+        return query
+    q_lower = query.lower()
+    for key, expanded in _QUERY_EXPANSION_DICT.items():
+        if key in q_lower:
+            return f"{query} {expanded}"
+    return query
+
 def advanced_rag_search(
     collection_name: str,
     query: str,
@@ -449,29 +479,11 @@ def advanced_rag_search(
 ) -> list[dict]:
     """
     Advanced RAG: Hybrid BM25 + Semantic Search với Reciprocal Rank Fusion.
-
-    Pipeline:
-      1. Semantic search ChromaDB → top-{candidate_pool} candidates
-      2. BM25 score trên {candidate_pool} docs đó (in-memory, ~2ms)
-      3. RRF fusion: kết hợp semantic rank + BM25 rank → score cuối
-      4. Trả về top-{n_results} docs (trim bằng max_chars)
-
-    Overhead so với semantic_search() thuần:
-      - Chỉ +2~3ms (BM25 chạy in-memory trên pool nhỏ đã fetch)
-      - KHÔNG quét toàn bộ ChromaDB corpus
-
-    Args:
-        collection_name: Tên ChromaDB collection
-        query: Câu hỏi / từ khoá tìm kiếm
-        n_results: Số kết quả cuối cùng trả về (sau RRF)
-        candidate_pool: Số candidates lấy từ semantic search để BM25 re-rank
-        where: Metadata filter (ChromaDB where clause)
-        max_chars: Giới hạn tổng ký tự context trả về (để kiểm soát token LLM)
-        rrf_k: Hằng số RRF (60 là tiêu chuẩn)
-
-    Returns:
-        list[dict] với keys: document, metadata, distance, rrf_score
+    Đã kết hợp Query Expansion và LRU Cache (từ semantic_search).
     """
+    expanded_query = _expand_query(query)
+    if expanded_query != query:
+        logger.info(f"[adv_rag] Expanded query: '{query}' -> '{expanded_query}'")
     # ── Step 1: Semantic search → candidate pool ───────────────────
     try:
         client = get_chroma_client()
@@ -483,7 +495,7 @@ def advanced_rag_search(
 
         actual_pool = min(candidate_pool, count)
         params = {
-            "query_texts": [query],
+            "query_texts": [expanded_query],
             "n_results": actual_pool,
             "include": ["documents", "metadatas", "distances"],
         }
@@ -508,7 +520,7 @@ def advanced_rag_search(
 
         tokenized_corpus = [doc.lower().split() for doc in docs]
         bm25 = BM25Okapi(tokenized_corpus)
-        bm25_scores = bm25.get_scores(query.lower().split())
+        bm25_scores = bm25.get_scores(expanded_query.lower().split())
 
     except ImportError:
         # Graceful fallback: nếu rank_bm25 chưa cài, dùng semantic thường
@@ -569,7 +581,7 @@ def advanced_rag_search(
 def format_rag_context(results: list[dict], max_chars: int = 3500) -> str:
     """
     Format kết quả advanced_rag_search thành context string gọn cho LLM.
-    Mỗi chunk được đánh số để LLM dễ cite nguồn.
+    Thêm thông tin Header với metadata: source, doc_type, event_date/deadline.
     """
     if not results:
         return "Không tìm thấy thông tin liên quan."
@@ -577,11 +589,27 @@ def format_rag_context(results: list[dict], max_chars: int = 3500) -> str:
     parts = []
     total_chars = 0
     for i, r in enumerate(results):
-        source = r.get("metadata", {}).get("source", "")
+        meta = r.get("metadata", {})
+        source = meta.get("source", "")
+        doc_type = meta.get("doc_type", "")
+        # Get date if it's available in metadata
+        date = meta.get("event_date", meta.get("deadline", ""))
+        
+        # Build document header
+        header_parts = []
+        if doc_type:
+            header_parts.append(f"Loại: {doc_type}")
+        if date:
+            header_parts.append(f"Ngày: {date}")
+            
+        header_info = f" ({', '.join(header_parts)})" if header_parts else ""
         doc = r.get("document", "")
-        chunk = f"[{i+1}] {doc}"
+        
         if source:
-            chunk += f"\n_(Nguồn: {source})_"
+            chunk = f"[{i+1}] 📄 Nguồn: {source}{header_info}\n{doc}"
+        else:
+            chunk = f"[{i+1}] {doc}"
+            
         if total_chars + len(chunk) > max_chars:
             break
         parts.append(chunk)
@@ -593,9 +621,12 @@ def format_rag_context(results: list[dict], max_chars: int = 3500) -> str:
 # ──────────────────────────────────────────────────────
 # COLLECTION CONSTANTS (sử dụng chung)
 # ──────────────────────────────────────────────────────
-COLLECTION_KNOWLEDGE = "hvnh_knowledge_base"   # Quy chế, văn bản hành chính
-COLLECTION_MAJORS = "hvnh_majors"               # Thông tin ngành học
-COLLECTION_JOBS = "job_jd_cache"                # JD tuyển dụng đã scrape
-COLLECTION_CV_CACHE = "user_cv_cache"           # CV người dùng đã upload
-COLLECTION_IT_KNOWLEDGE = "it_knowledge_base"   # Tài liệu học tập CNTT
-COLLECTION_ACADEMIC_SOURCES = "academic_sources" # Database nguồn đối soát đạo văn
+COLLECTION_KNOWLEDGE = settings.COLLECTION_KNOWLEDGE
+COLLECTION_REGULATIONS = settings.COLLECTION_REGULATIONS
+COLLECTION_ACADEMIC = settings.COLLECTION_ACADEMIC
+COLLECTION_IT_KNOWLEDGE = settings.COLLECTION_IT_KNOWLEDGE
+COLLECTION_EVENTS = settings.COLLECTION_EVENTS
+COLLECTION_SCHOLARSHIPS = settings.COLLECTION_SCHOLARSHIPS
+COLLECTION_RESEARCH = settings.COLLECTION_RESEARCH
+COLLECTION_JOB_JD = settings.COLLECTION_JOB_JD
+COLLECTION_CV_CACHE = settings.COLLECTION_CV_CACHE

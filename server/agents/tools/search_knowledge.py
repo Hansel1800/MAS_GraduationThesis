@@ -10,7 +10,7 @@ from server.core.logging_config import setup_logger
 logger = setup_logger("tool.search_knowledge")
 
 # Collection mặc định cho agent nghiên cứu
-DEFAULT_COLLECTION = "nghien_cuu_khoa_hoc"
+DEFAULT_COLLECTION = settings.COLLECTION_RESEARCH
 
 
 def _get_chroma_client():

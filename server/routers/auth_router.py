@@ -11,23 +11,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
-from jose import jwt, JWTError
+from fastapi.security import HTTPAuthorizationCredentials
 
 from server.core.database import get_db
 from server.core.config import settings
+from server.core.security import create_token, verify_token, bearer as _bearer
 from server.models.users import User, UserSession
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-
 pwd_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-SECRET_KEY = getattr(settings, "SECRET_KEY", "hvnh-secret-change-in-prod")
-ALGORITHM  = getattr(settings, "ALGORITHM", "HS256")
-TOKEN_EXP_HOURS = 8   # token hết hạn sau 8 giờ
-
-
 # ── Schemas ──────────────────────────────────────────────────────────────────
-
 class LoginRequest(BaseModel):
     email: str
     password: str
@@ -39,21 +33,6 @@ class LoginResponse(BaseModel):
     full_name: str
     email: str
     user_id: str
-
-
-# ── Helper ───────────────────────────────────────────────────────────────────
-
-def create_token(payload: dict, expires_hours: int = TOKEN_EXP_HOURS) -> str:
-    data = payload.copy()
-    data["exp"] = datetime.now(timezone.utc) + timedelta(hours=expires_hours)
-    return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
-
-
-def verify_token(token: str) -> dict:
-    try:
-        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn")
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -111,9 +90,19 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/me")
-def get_me(token: str, db: Session = Depends(get_db)):
-    """Lấy thông tin user hiện tại từ JWT token."""
-    payload = verify_token(token)
+def get_me(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer),
+    db: Session = Depends(get_db),
+):
+    """Lấy thông tin user hiện tại từ JWT token trong Authorization header."""
+    if not credentials or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Yêu cầu xác thực. Vui lòng đăng nhập.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    payload = verify_token(credentials.credentials)
     user_id = payload.get("sub")
     if not user_id:
         raise HTTPException(status_code=401, detail="Token không hợp lệ")
@@ -122,6 +111,11 @@ def get_me(token: str, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == uuid.UUID(user_id)).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tài khoản đã bị khóa.",
+        )
 
     return {
         "id": str(user.id),

@@ -28,10 +28,11 @@ def search_events(query: str) -> str:
     """
     logger.info(f"[Tool] search_events | query='{query}'")
     results = advanced_rag_search(
-        "hvnh_events",
+        settings.COLLECTION_EVENTS,
         query,
         n_results=4,
-        candidate_pool=12
+        candidate_pool=12,
+        where={"doc_type": "event"}
     )
     if not results:
         return "Không tìm thấy sự kiện nào phù hợp trong hệ thống."
@@ -79,10 +80,11 @@ def get_event_detail(event_id: str) -> str:
     """
     logger.info(f"[Tool] get_event_detail | event_id='{event_id}'")
     results = advanced_rag_search(
-        "hvnh_events",
+        settings.COLLECTION_EVENTS,
         event_id,
         n_results=1,
-        candidate_pool=5
+        candidate_pool=5,
+        where={"doc_type": "event"}
     )
     if not results:
         return f"Không tìm thấy sự kiện với ID '{event_id}'."
@@ -112,7 +114,7 @@ def register_for_event(event_id: str, event_name: str) -> str:
     logger.info(f"[Tool] register_for_event | event_id='{event_id}', name='{event_name}'")
 
     # Tra cứu metadata để lấy registration_url, is_external, ticket_price
-    results = advanced_rag_search("hvnh_events", event_id, n_results=1, candidate_pool=5)
+    results = advanced_rag_search(settings.COLLECTION_EVENTS, event_id, n_results=1, candidate_pool=5, where={"doc_type": "event"})
     meta = results[0].get("metadata", {}) if results else {}
 
     registration_url = meta.get("registration_url", "")

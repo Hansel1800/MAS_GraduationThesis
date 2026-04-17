@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import adminApi from "../apis/adminApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCog, faServer, faKey, faBell, faShieldHalved,
@@ -106,26 +107,65 @@ const Toggle: React.FC<{ value: boolean; onChange: (v: boolean) => void }> = ({ 
 
 // ── Tab: System ────────────────────────────────────────────────────────────────
 const SystemTab: React.FC = () => {
-  const [siteName, setSiteName] = useState("HVNH Digital Curator");
-  const [port, setPort] = useState("8000");
-  const [debug, setDebug] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
-  const [lang, setLang] = useState("vi");
-  const [saved, setSaved] = useState(false);
+  const [siteName,  setSiteName]  = useState("");
+  const [port,      setPort]      = useState("");
+  const [env,       setEnv]       = useState("");
+  const [debug,     setDebug]     = useState(false);
+  const [lang,      setLang]      = useState("vi");
+  const [saved,     setSaved]     = useState(false);
+  const [loading,   setLoading]   = useState(true);
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  useEffect(() => {
+    adminApi.getSettings().then(cfg => {
+      setSiteName(cfg.project_name || "BAV Assistant");
+      setPort(String(cfg.port || "8000"));
+      setEnv(cfg.environment || "production");
+    }).catch(() => {
+      setSiteName("BAV Assistant");
+      setPort("8000");
+      setEnv("production");
+    }).finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      await adminApi.updateSettings({ project_name: siteName, environment: env });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch {
+      setSaved(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        {[1,2,3].map(i => (
+          <div key={i} className="bg-white rounded-2xl p-5" style={{ border: "1px solid #e2e8f0" }}>
+            <div className="animate-pulse h-4 bg-slate-200 rounded w-1/3 mb-3" />
+            <div className="animate-pulse h-10 bg-slate-200 rounded" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <>
       <SectionCard title="Thông tin ứng dụng" icon={faCog}>
-        <SettingRow label="Tên hệ thống" desc="Hiển thị trên header và title tab">
-          <TextInput value={siteName} onChange={setSiteName} placeholder="Tên hệ thống" />
+        <SettingRow label="Tên hệ thống" desc="Tên ứng dụng (từ server config)">
+          <TextInput value={siteName} onChange={setSiteName} placeholder="BAV Assistant" />
         </SettingRow>
-        <SettingRow label="Backend Port" desc="Port chạy FastAPI server">
-          <TextInput value={port} onChange={setPort} placeholder="8000" mono />
+        <SettingRow label="Environment" desc="Môi trường triển khai">
+          <select
+            value={env}
+            onChange={(e) => setEnv(e.target.value)}
+            className="px-3 py-2 text-sm rounded-xl outline-none"
+            style={{ border: "1.5px solid #e2e8f0", color: "#334155" }}
+          >
+            <option value="development">Development</option>
+            <option value="production">Production</option>
+          </select>
         </SettingRow>
         <SettingRow label="Debug Mode" desc="Bật log chi tiết cho developer">
           <Toggle value={debug} onChange={setDebug} />
@@ -133,9 +173,6 @@ const SystemTab: React.FC = () => {
       </SectionCard>
 
       <SectionCard title="Giao diện & Ngôn ngữ" icon={faPalette}>
-        <SettingRow label="Dark Sidebar" desc="Sử dụng sidebar tối (khuyên dùng)">
-          <Toggle value={darkMode} onChange={setDarkMode} />
-        </SettingRow>
         <SettingRow label="Ngôn ngữ mặc định" desc="Ngôn ngữ giao diện Admin">
           <select
             value={lang}
@@ -149,12 +186,12 @@ const SystemTab: React.FC = () => {
         </SettingRow>
       </SectionCard>
 
-      {/* Info cards */}
+      {/* Info cards — real values from server */}
       <div className="grid grid-cols-3 gap-4 mb-5">
         {[
-          { label: "Phiên bản", value: "v5.0.0", color: "#0891b2" },
-          { label: "Python", value: "3.10.12",  color: "#16a34a" },
-          { label: "React",  value: "19.2.4",   color: "#7c3aed" },
+          { label: "Phiên bản", value: "v5.0.0",      color: "#0891b2" },
+          { label: "Environment", value: env || "—",  color: "#16a34a" },
+          { label: "API Port",  value: port || "8000", color: "#7c3aed" },
         ].map((info) => (
           <div key={info.label}
             className="bg-white rounded-2xl px-5 py-4 text-center"
@@ -180,13 +217,40 @@ const SystemTab: React.FC = () => {
 
 // ── Tab: API Keys ─────────────────────────────────────────────────────────────
 const ApiTab: React.FC = () => {
-  const [openaiKey, setOpenaiKey] = useState("sk-••••••••••••••••••••••");
-  const [tavilyKey, setTavilyKey] = useState("tvly-••••••••••••••••");
-  const [firecrawlKey, setFirecrawlKey] = useState("fc-••••••••••••••••");
-  const [n8nUrl, setN8nUrl] = useState("https://your-n8n.domain/webhook/scrape-jd");
-  const [minioEndpoint, setMinioEndpoint] = useState("localhost:9005");
-  const [chromaHost, setChromaHost] = useState("localhost");
-  const [chromaPort, setChromaPort] = useState("8005");
+  const [openaiKey,     setOpenaiKey]     = useState("sk-••••••••••••••••••••••");
+  const [tavilyKey,     setTavilyKey]     = useState("tvly-••••••••••••••••");
+  const [firecrawlKey,  setFirecrawlKey]  = useState("fc-••••••••••••••••");
+  const [n8nUrl,        setN8nUrl]        = useState("");
+  const [minioEndpoint, setMinioEndpoint] = useState("");
+  const [chromaHost,    setChromaHost]    = useState("");
+  const [chromaPort,    setChromaPort]    = useState("");
+  const [saved,         setSaved]         = useState(false);
+
+  // Load real infrastructure values from server
+  useEffect(() => {
+    adminApi.getSettings().then(cfg => {
+      setMinioEndpoint(cfg.minio_endpoint || "localhost:9005");
+      setChromaHost(String(cfg.chroma_host || "localhost"));
+      setChromaPort(String(cfg.chroma_port || "8005"));
+    }).catch(() => {
+      setMinioEndpoint("localhost:9005");
+      setChromaHost("localhost");
+      setChromaPort("8005");
+    });
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      await adminApi.updateSettings({
+        minio_endpoint: minioEndpoint,
+        chroma_host: chromaHost,
+        chroma_port: Number(chromaPort),
+        n8n_webhook_url: n8nUrl,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch { setSaved(false); }
+  };
 
   return (
     <>
@@ -228,11 +292,12 @@ const ApiTab: React.FC = () => {
       </div>
 
       <button
+        onClick={handleSave}
         className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-all hover:opacity-90"
-        style={{ background: "linear-gradient(135deg,#0891b2,#0284c7)" }}
+        style={{ background: saved ? "#16a34a" : "linear-gradient(135deg,#0891b2,#0284c7)" }}
       >
-        <FontAwesomeIcon icon={faFloppyDisk} />
-        Lưu API Keys
+        <FontAwesomeIcon icon={saved ? faCheck : faFloppyDisk} />
+        {saved ? "Đã lưu!" : "Lưu API Keys"}
       </button>
     </>
   );

@@ -1,0 +1,36 @@
+# Hướng đi tiếp theo: Hoàn thiện Admin Portal & Quản lý Dữ liệu
+
+Dưới đây là danh sách chi tiết các công việc (Task list) bạn cần làm trong vài giờ tới để chốt hạ toàn bộ hệ thống Admin Portal, cho phép quản lý chặt chẽ cục dữ liệu đã được cào từ n8n và đang được lưu trữ đồng bộ (MinIO, DB, ChromaDB).
+
+## 1. Hoàn thiện Backend: API Quản trị Document (FastAPI)
+- `[ ]` **Tạo Router mới (`server/routers/admin_docs_router.py`)**:
+    - `GET /api/v1/admin/documents`: Lấy danh sách documents từ PostgreSQL kèm phân trang, search parameter (phục vụ bảng DataGrid bên React).
+    - `GET /api/v1/admin/documents/{id}`: Trả về chi tiết metadata của file (`minio_path`, `source_url`, `chunk_count`).
+    - `DELETE /api/v1/admin/documents/{id}`: Cần xử lý giao dịch đồng bộ 3 nơi:
+        1. Xóa bản ghi trong DB Postgres.
+        2. Gọi `minio_client.remove_object()` để dọn rác file vật lý trên MinIO.
+        3. Gọi hàm `ChromaDB.delete(where={"source": source_url})` xóa RAG Vector.
+
+## 2. Hoàn thiện Frontend: Giao diện Quản trị (ReactJS)
+- `[ ]` **Giao diện Bảng dữ liệu (Data Table)**:
+    - Tạo `DocumentManager` page (ví dụ `/admin/documents`).
+    - Gọi API GET tạo bảng có các cột: `Tiêu đề (Source)`, `Doc Type (Collection)`, `Số Chunks`, `File Gốc` và `Thao tác`.
+    - **Lưu ý**: Cột `File Gốc` nhớ gán link `href={minio_path}` và `target="_blank"` để Admin xem review.
+- `[ ]` **Nút Xóa (Delete Action)**:
+    - Gọi logic DELETE API ở trên.
+    - Gắn `Window.confirm` cảnh báo: _"Bạn có chắc muốn xóa? File vật lý và tri thức của AI sẽ bị xóa sạch."_
+- `[ ]` **Giao diện Nạp tay (Manual Ingestion)**:
+    - Thêm form kéo thả File PDF/DOCX ngay trong UI Admin.
+    - Submit đẩy thẳng về `/api/v1/pipeline/quick-ingest` để hưởng xái hạ tầng ta đã code sẵn.
+
+## 3. Xác thực Luồng n8n Cuối cùng (E2E Test)
+- `[ ]` Bấm nút **"Execute Workflow"** trên n8n để nó crawl loạt bài thật gửi về `/api/v1/pipeline/quick-ingest`.
+- `[ ]` Theo dõi log Backend, đảm bảo dòng `[DB Pipeline] Successfully saved...` xuất hiện màu xanh.
+- `[ ]` Mở phần mềm PostgreSQL (DBeaver/pgAdmin) check bảng `documents` xem ID, Link tải MinIO có khớp và lưu thành công không.
+
+## 4. Tút lại Streamlit Dashboard (Tùy chọn ghi điểm)
+- `[ ]` Chỉnh sửa `dashboard/monitor.py` để bổ sung tab **"Kho Lưu Trữ"**.
+- `[ ]` Truy vấn thẳng vào bảng `documents` tạo biểu đồ Tròn (Pie chart) đếm xem có bao nhiêu tài liệu phân theo từng Agent (ví dụ: Quy chế 15 file, IT Study 10 file).
+
+> [!TIP]
+> Tầng "Xương sống" cực kỳ khó nhằn bao gồm Lưu DB, Upload Object Storage MinIO và tách Vector RAG ta đã làm hoàn chỉnh dưới Backend rồi. Giờ những bước này chỉ thuần túy là đổ Data ra UI làm bề nổi! Đồ án tới bước này là cực thịnh rồi, chúc bạn suôn sẻ 4 tiếng cuối nhé!

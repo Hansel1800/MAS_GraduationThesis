@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Optional
 from server.services.embedding_engine import (
-    ingest_text_to_collection, COLLECTION_KNOWLEDGE
+    ingest_text_to_collection
 )
 
 
@@ -154,7 +154,7 @@ async def ingest_file(request: IngestFileRequest):
     1. Download file từ URL (httpx async, max 30s)
     2. Detect format → extract text (file_parser.py)
     3. Validate text không rỗng
-    4. Chunk → embed → upsert ChromaDB (COLLECTION_KNOWLEDGE)
+    4. Chunk → embed → upsert ChromaDB (settings.COLLECTION_KNOWLEDGE)
     """
     import httpx
     from server.services.file_parser import extract_text_from_bytes, detect_format
@@ -199,7 +199,7 @@ async def ingest_file(request: IngestFileRequest):
     # ── Bước 3: Index ChromaDB ──────────────────────────────────
     source = request.source or file_url
     chunk_count = ingest_text_to_collection(
-        collection_name=COLLECTION_KNOWLEDGE,
+        collection_name=settings.COLLECTION_KNOWLEDGE,
         text=full_text,
         source=source,
         extra_metadata={
@@ -224,7 +224,7 @@ async def ingest_file(request: IngestFileRequest):
         "pages_extracted": parsed["pages"],
         "char_count": parsed["char_count"],
         "chunks_indexed": chunk_count,
-        "collection": COLLECTION_KNOWLEDGE,
+        "collection": settings.COLLECTION_KNOWLEDGE,
     }
 
 
@@ -260,7 +260,7 @@ async def ingest_document(request: IngestRequest):
 
         # Dùng embedding engine thống nhất — clean → chunk → embed → upsert ChromaDB
         chunk_count = ingest_text_to_collection(
-            collection_name=COLLECTION_KNOWLEDGE,
+            collection_name=settings.COLLECTION_KNOWLEDGE,
             text=cleaned_content,
             source=request.source,
             extra_metadata={
@@ -284,7 +284,7 @@ async def ingest_document(request: IngestRequest):
                 existing.content = request.content[:50000]
                 existing.processing_status = "done"
                 existing.chunk_count = chunk_count
-                existing.chroma_collection = COLLECTION_KNOWLEDGE
+                existing.chroma_collection = settings.COLLECTION_KNOWLEDGE
             else:
                 db.add(Document(
                     title=request.title or request.source,
@@ -294,7 +294,7 @@ async def ingest_document(request: IngestRequest):
                     language="vi",
                     processing_status="done",
                     chunk_count=chunk_count,
-                    chroma_collection=COLLECTION_KNOWLEDGE,
+                    chroma_collection=settings.COLLECTION_KNOWLEDGE,
                     raw_file_path=request.raw_file_path,
                     processed_file_path=request.processed_file_path
                 ))
@@ -308,7 +308,7 @@ async def ingest_document(request: IngestRequest):
             "status": "ok",
             "source": request.source,
             "chunks_indexed": chunk_count,
-            "collection": COLLECTION_KNOWLEDGE,
+            "collection": settings.COLLECTION_KNOWLEDGE,
         }
 
     except HTTPException:
@@ -442,7 +442,7 @@ async def crawl_all_hvnh(
                 text = parsed.get("text", "")
                 if text and len(text.strip()) >= 150:
                     ingest_text_to_collection(
-                        collection_name=COLLECTION_KNOWLEDGE,
+                        collection_name=settings.COLLECTION_KNOWLEDGE,
                         text=text[:60000],
                         source=url,
                         extra_metadata={"doc_type": entry["doc_type"], "title": entry["title"]},
@@ -481,7 +481,7 @@ async def crawl_all_hvnh(
 
                             if ftext and len(ftext.strip()) >= 100:
                                 fc = ingest_text_to_collection(
-                                    collection_name=COLLECTION_KNOWLEDGE,
+                                    collection_name=settings.COLLECTION_KNOWLEDGE,
                                     text=ftext[:60000],
                                     source=file_url,
                                     extra_metadata={
@@ -516,7 +516,7 @@ async def crawl_all_hvnh(
     # Total ChromaDB count
     try:
         from server.services.embedding_engine import get_chroma_client
-        cc = get_chroma_client().get_collection(COLLECTION_KNOWLEDGE).count()
+        cc = get_chroma_client().get_collection(settings.COLLECTION_KNOWLEDGE).count()
     except Exception:
         cc = -1
 

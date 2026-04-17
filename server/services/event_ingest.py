@@ -6,6 +6,7 @@ Chạy: python -m server.services.event_ingest
 """
 import uuid
 import logging
+from server.core.config import settings
 from server.services.embedding_engine import ingest_text_to_collection
 
 logger = logging.getLogger("event_ingest")
@@ -347,9 +348,9 @@ def ingest_single_event(event_data: dict) -> dict:
     }
 
     chunks_indexed = ingest_text_to_collection(
-        collection_name="hvnh_events",
+        collection_name=settings.COLLECTION_EVENTS,
         text=full_text,
-        source=f"hvnh_events_{event_id}",
+        source=f"{settings.COLLECTION_EVENTS}_{event_id}",
         extra_metadata=extra_metadata,
         chunk_size=900,
         chunk_overlap=80,

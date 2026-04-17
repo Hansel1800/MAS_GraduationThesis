@@ -7,6 +7,7 @@ from server.services.file_parser import extract_text_from_bytes
 from server.services.data_pipeline import quick_ingest
 from server.core.minio_client import minio_client
 from server.core.logging_config import setup_logger
+from server.core.config import settings
 
 logger = setup_logger("api.plagiarism")
 
@@ -22,7 +23,7 @@ async def ingest_academic_sources(
     chunk_size: int = Form(500, description="Chunk nhỏ hơn để matching chính xác hơn"),
 ):
     """
-    Upload tài liệu học thuật vào ChromaDB `academic_sources`.
+    Upload tài liệu học thuật vào ChromaDB `BAV_Academic_Sources`.
     Plagiarism Agent sẽ dùng các tài liệu này để đối soát đạo văn.
     Gọi endpoint này nhiều lần để upload nhiều file.
     """
@@ -46,7 +47,7 @@ async def ingest_academic_sources(
 
         # 2️⃣ Embed vào ChromaDB (vector matching)
         outcome = quick_ingest(
-            collection_name="academic_sources",
+            collection_name=settings.COLLECTION_ACADEMIC,
             source=f"academic/{source_type}/{filename}",
             doc_type="academic_source",
             raw_bytes=raw_bytes,
@@ -72,7 +73,7 @@ async def ingest_academic_sources(
                 "file":            filename,
                 "title":           title,
                 "chunks_committed": outcome.get("chunks_committed", 0),
-                "collection":      "academic_sources",
+                "collection":      settings.COLLECTION_ACADEMIC,
                 "minio_url":       minio_url,
                 "minio_bucket":    "academic-sources",
                 "note": f"File đã lưu tại MinIO và index vào ChromaDB. Plagiarism Agent sẽ đối soát với '{title}'.",

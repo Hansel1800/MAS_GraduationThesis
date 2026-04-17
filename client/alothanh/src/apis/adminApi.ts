@@ -6,7 +6,7 @@ import {
   UserFilters,
 } from "../types/user";
 
-const BASE_URL = process.env.REACT_APP_API_URL || "http://bavassistant.io.vn/api/v1";
+const BASE_URL = (process.env.REACT_APP_API_URL || "http://localhost:8000") + "/api/v1";
 const ADMIN_BASE = `${BASE_URL}/admin`;
 
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
@@ -21,7 +21,8 @@ async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `HTTP ${res.status}`);
+    const errorDetail = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail);
+    throw new Error(errorDetail || `HTTP ${res.status}`);
   }
 
   if (res.status === 204) return undefined as T;
@@ -38,6 +39,11 @@ export interface OverviewStats {
 export interface ServiceHealth {
   services: { name: string; status: string; latency_ms: number | null }[];
   checked_at: string;
+}
+export interface PipelineHealth {
+  chromadb: Record<string, number>;
+  minio: string;
+  postgres: string;
 }
 
 // ── Events types ──────────────────────────────────────────────────────────────
@@ -113,7 +119,10 @@ const adminApi = {
     apiFetch<OverviewStats>(`${ADMIN_BASE}/overview`),
 
   getServiceHealth: (): Promise<ServiceHealth> =>
-    apiFetch<ServiceHealth>(`${ADMIN_BASE}/overview/service-health`),
+    apiFetch<ServiceHealth>(`${BASE_URL}/system/service-health`),
+
+  getPipelineHealth: (): Promise<PipelineHealth> =>
+    apiFetch<PipelineHealth>(`${BASE_URL}/system/pipeline-health`),
 
   // ─── Events ──────────────────────────────────────────────────────────────────
   getEvents: (params?: { search?: string; status?: string; page?: number; page_size?: number }): Promise<EventListResponse> => {
@@ -169,6 +178,19 @@ const adminApi = {
 
   updateSettings: (data: Record<string, any>): Promise<any> =>
     apiFetch(`${ADMIN_BASE}/settings`, { method: "PUT", body: JSON.stringify(data) }),
+
+  // ─── Agent Interactions (Registration/Applications) ──────────────────────────
+  registerEvent: (data: any): Promise<any> =>
+    apiFetch(`${BASE_URL}/agents/event/register`, { method: "POST", body: JSON.stringify(data) }),
+
+  applyScholarship: (data: any): Promise<any> =>
+    apiFetch(`${BASE_URL}/agents/scholarship/apply`, { method: "POST", body: JSON.stringify(data) }),
+
+  getEventRegistrations: (): Promise<any[]> =>
+    apiFetch<any[]>(`${BASE_URL}/agents/event/admin/registrations`),
+
+  getScholarshipApplications: (): Promise<any[]> =>
+    apiFetch<any[]>(`${BASE_URL}/agents/scholarship/admin/applications`),
 };
 
 export default adminApi;

@@ -16,8 +16,10 @@
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.13.1",
     "react-scripts": "5.0.1",
+    "recharts": "^3.8.1",
     "remark-gfm": "^4.0.1",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "xlsx": "^0.18.5"
   },
   "scripts": {
     "start": "react-scripts start",

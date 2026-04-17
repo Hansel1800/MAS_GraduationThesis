@@ -2,8 +2,9 @@
 API Router cho Agent Nghiên cứu Khoa học + Document Processing.
 """
 import json
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from fastapi.responses import StreamingResponse
+from server.core.security import get_api_key
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from server.agents.bav_research_agent import chat_with_research_agent, stream_research_agent
@@ -19,6 +20,7 @@ from server.services.document_processor import (
 )
 from server.core.minio_client import minio_client
 from server.core.logging_config import setup_logger
+from server.core.config import settings
 
 logger = setup_logger("api.bav_research_agent")
 
@@ -86,7 +88,7 @@ class DocumentRequest(BaseModel):
     """Schema cho request xử lý tài liệu từ n8n."""
     content: str = Field(..., description="Nội dung tài liệu (text thô)")
     metadata: Optional[dict] = Field(default=None, description="Metadata: title, author, source_url, tags, year")
-    collection_name: str = Field(default="nghien_cuu_khoa_hoc", description="Tên collection ChromaDB")
+    collection_name: str = Field(default=settings.COLLECTION_RESEARCH, description="Tên collection ChromaDB")
     
     class Config:
         json_schema_extra = {
@@ -99,7 +101,7 @@ class DocumentRequest(BaseModel):
                     "year": "2025",
                     "tags": ["fintech", "ngan_hang", "viet_nam"]
                 },
-                "collection_name": "nghien_cuu_khoa_hoc"
+                "collection_name": settings.COLLECTION_RESEARCH
             }
         }
 
@@ -107,7 +109,7 @@ class DocumentRequest(BaseModel):
 class BatchDocumentRequest(BaseModel):
     """Schema cho request xử lý nhiều tài liệu."""
     documents: list[dict] = Field(..., description="Danh sách {content, metadata}")
-    collection_name: str = Field(default="nghien_cuu_khoa_hoc")
+    collection_name: str = Field(default=settings.COLLECTION_RESEARCH)
 
 
 # =====================================================
@@ -249,7 +251,7 @@ async def research_agent_info():
     """Thông tin về Agent Nghiên cứu Khoa học."""
     
     # Lấy stats từ ChromaDB
-    kb_stats = get_collection_stats("nghien_cuu_khoa_hoc")
+    kb_stats = get_collection_stats(settings.COLLECTION_RESEARCH)
     
     return {
         "agent_code": "nghien_cuu",
@@ -331,9 +333,10 @@ async def ingest_research_document(
     topic: str = Form("general", description="Chủ đề: fintech / ngan_hang / kinh_te / cong_nghe / ..."),
     doc_type: str = Form("research_paper", description="Loại: research_paper / de_tai / tap_chi / luan_van"),
     chunk_size: int = Form(800),
+    api_key: str = Depends(get_api_key)
 ):
     """
-    Upload tài liệu NCKH vào ChromaDB `nghien_cuu_khoa_hoc`.
+    Upload tài liệu NCKH vào ChromaDB `BAV_Research_Papers`.
     Research Agent sẽ sử dụng để hỗ trợ sinh viên tìm tài liệu nghiên cứu.
 
     Hỗ trợ: PDF, DOCX, TXT.
@@ -360,7 +363,7 @@ async def ingest_research_document(
 
         # 2️⃣ Embed vào ChromaDB (vector search)
         outcome = quick_ingest(
-            collection_name="nghien_cuu_khoa_hoc",
+            collection_name=settings.COLLECTION_RESEARCH,
             source=f"research/{topic}/{filename}",
             doc_type=doc_type,
             raw_bytes=raw_bytes,
@@ -386,7 +389,7 @@ async def ingest_research_document(
                 "file":            filename,
                 "title":           doc_title,
                 "chunks_committed": outcome.get("chunks_committed", 0),
-                "collection":      "nghien_cuu_khoa_hoc",
+                "collection":      settings.COLLECTION_RESEARCH,
                 "minio_url":       minio_url,
                 "minio_bucket":    "research-papers",
                 "note": "File đã lưu tại MinIO và được index vào ChromaDB.",

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import logohvnh from "../assets/logohvnh.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChartPie,
@@ -22,7 +23,7 @@ const MENU = [
   { key: "overview", label: "Trang tổng quan", icon: faChartPie },
   { key: "user", label: "Quản lý người dùng", icon: faUsers },
   { key: "events", label: "Học bổng & Sự kiện", icon: faCalendarAlt },
-  { key: "agents", label: "Agent Monitor", icon: faRobot },
+  { key: "agents", label: "Quản lý Agent", icon: faRobot },
   { key: "settings", label: "Cài đặt", icon: faCog },
 ];
 
@@ -48,14 +49,11 @@ const AdminApp: React.FC = () => {
       >
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm"
-            style={{ background: "linear-gradient(135deg, #0891b2, #7c3aed)" }}
-          >
-            H
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden bg-white p-0.5">
+            <img src={logohvnh} alt="HVNH Logo" className="w-full h-full object-contain" />
           </div>
           <span className="text-white font-bold text-base tracking-wide">
-            HVNH DIGITAL CURATOR
+            Hệ thống Quản trị BAV
           </span>
         </div>
 
@@ -101,11 +99,8 @@ const AdminApp: React.FC = () => {
           {/* Brand area */}
           <div className="px-5 py-5 border-b" style={{ borderColor: "#253047" }}>
             <div className="flex items-center gap-3">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center"
-                style={{ background: "linear-gradient(135deg, #0891b2 0%, #7c3aed 100%)" }}
-              >
-                <FontAwesomeIcon icon={faUserShield} className="text-white text-base" />
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-white p-1">
+                <img src={logohvnh} alt="HVNH Logo" className="w-full h-full object-contain" />
               </div>
               <div>
                 <div className="text-white font-bold text-sm">HVNH Admin</div>
