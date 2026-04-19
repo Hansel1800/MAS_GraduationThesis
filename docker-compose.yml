@@ -3,7 +3,7 @@ services:
     image: postgres:15-alpine
     container_name: hvnh_postgres
     ports:
-      - "5436:5432"
+      - "127.0.0.1:5436:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -17,7 +17,7 @@ services:
     image: chromadb/chroma:latest
     container_name: hvnh_chroma
     ports:
-      - "8005:8000"
+      - "127.0.0.1:8005:8000"
     volumes:
       - ./docker_data/chroma:/chroma/chroma
     environment:
@@ -30,8 +30,8 @@ services:
     image: minio/minio:latest
     container_name: hvnh_minio
     ports:
-      - "9005:9000"
-      - "9006:9001"
+      - "127.0.0.1:9005:9000"
+      - "127.0.0.1:9006:9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -46,11 +46,13 @@ services:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_1
+    env_file: .env
     environment:
       - CHROMA_DB_HOST=hvnh_chroma
       - CHROMA_DB_PORT=8000
       - MINIO_HOST=hvnh_minio
       - MINIO_PORT=9000
+      - ENVIRONMENT=production
     expose:
       - "8000"
     depends_on:
@@ -65,11 +67,13 @@ services:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_2
+    env_file: .env
     environment:
       - CHROMA_DB_HOST=hvnh_chroma
       - CHROMA_DB_PORT=8000
       - MINIO_HOST=hvnh_minio
       - MINIO_PORT=9000
+      - ENVIRONMENT=production
     expose:
       - "8000"
     depends_on:
@@ -92,7 +96,7 @@ services:
       KONG_ADMIN_LISTEN: 0.0.0.0:8001
     ports:
       - "8000:8000"
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     volumes:
       - ./kong/kong.yml:/kong/declarative/kong.yml
     depends_on:
