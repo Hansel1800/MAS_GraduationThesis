@@ -103,7 +103,7 @@ services:
     restart: unless-stopped
   # Kong Dashboard (Konga) — Giao dien web quan ly Kong API Gateway
   konga-db:
-    image: postgres:15-alpine
+    image: postgres:9.6-alpine
     container_name: hvnh_konga_db
     environment:
       POSTGRES_USER: konga
