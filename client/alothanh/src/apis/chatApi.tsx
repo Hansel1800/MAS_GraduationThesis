@@ -140,6 +140,7 @@ export async function createConversation(agentCode: string, title: string, id?: 
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ agent_code: agentCode, title, id, user_id: userId })
   });
+  return res.ok ? await res.json() : null;
 }
 
 export async function updateConversationTitle(id: string, title: string) {
