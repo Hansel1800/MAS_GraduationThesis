@@ -140,7 +140,7 @@ export async function createConversation(agentCode: string, title: string, id?: 
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ agent_code: agentCode, title, id, user_id: userId })
   });
-
+}
 
 export async function updateConversationTitle(id: string, title: string) {
   const res = await fetch(`${BASE_URL}/chats/${id}?title=${encodeURIComponent(title)}`, {
