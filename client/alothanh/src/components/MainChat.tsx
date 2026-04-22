@@ -160,9 +160,27 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
             }));
           }
         }
-      } catch (e) {
+            } catch (e) {
         console.error("Failed to load from DB", e);
+        // FIX: Fallback to localStorage when DB fails
+        const saved = localStorage.getItem("bav_chat_messages");
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed[sessionId]) {
+              setAllMessages(parsed);
+              return;
+            }
+          } catch (parseErr) {
+            console.error("Failed to parse local messages", parseErr);
+          }
+        }
+        setAllMessages((prev) => ({
+          ...prev,
+          [sessionId]: [{ id: 1, sender: "bot", text: getBotGreeting(agent) }],
+        }));
       }
+
     };
 
     loadMessages();
