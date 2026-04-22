@@ -29,15 +29,26 @@ const AGENT_MAP: Record<string, { label: string; icon: string }> = {
 };
 
 const App: React.FC = () => {
-  // Initialize with a default session immediately (avoids blank screen)
-  const defaultId = generateUUID();
+  // Initialize with a default session immediately (avoids blank screen) Restore sessions from localStorage SYNCHRONOUSLY to prevent race condition on F5
+  const initialState = React.useMemo(() => {
+    const saved = localStorage.getItem("bav_chat_sessions");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return { sessions: parsed as ChatSession[], agent: parsed[0].agent || "chatbot", sessionId: parsed[0].id };
+        }
+      } catch (e) {}
+    }
+    const id = generateUUID();
+    return { sessions: [{ id, agent: "chatbot", title: "Đoạn chat mới" }] as ChatSession[], agent: "chatbot", sessionId: id };
+  }, []);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [selectedAgent, setSelectedAgent] = useState("chatbot");
-  const [sessions, setSessions] = useState<ChatSession[]>([
-    { id: defaultId, agent: "chatbot", title: "Đoạn chat mới" }
-  ]);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(defaultId);
+  const [selectedAgent, setSelectedAgent] = useState(initialState.agent);
+  const [sessions, setSessions] = useState<ChatSession[]>(initialState.sessions);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(initialState.sessionId);
+
 
   // Chat History Modal state
   const [historyModalAgent, setHistoryModalAgent] = useState<string | null>(null);
