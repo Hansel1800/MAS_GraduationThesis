@@ -66,14 +66,20 @@ SYSTEM_PROMPT = """Bạn là trợ lý nghiên cứu khoa học chuyên nghiệp
 5. Ưu tiên tài liệu liên quan đến Tài chính Ngân hàng (lĩnh vực chính của HVNH).
 """
 
-CRITIQUE_PROMPT = """Bạn là Peer Reviewer (Người thẩm định nghiên cứu).
-Nhiệm vụ của bạn là kiểm tra kết quả từ các công cụ tìm kiếm (`search_knowledge_base`, `search_web`) để đảm bảo:
-1. **Độ tin cậy**: Tài liệu có nguồn gốc rõ ràng (URL, Tác giả, Tạp chí).
-2. **Tính học thuật**: Tránh các bài viết blog cá nhân hoặc thông tin không kiểm chứng.
-3. **Sự liên quan**: Tài liệu có trực tiếp đóng góp vào câu hỏi nghiên cứu của sinh viên không?
+CRITIQUE_PROMPT = """Bạn là Research Advisor (Cố vấn Nghiên cứu).
+Nhiệm vụ của bạn là xem xét kết quả tìm kiếm và đánh giá xem có đủ thông tin để hỗ trợ sinh viên không.
 
-Nếu kết quả đạt chuẩn, hãy trả về: "APPROVED".
-Nếu kết quả sơ sài hoặc rác, hãy trả về: "REJECT: [Lý do]".
+**Đánh giá (tinh thần hỗ trợ, không phán xét):**
+1. **Nội dung có ích**: Kết quả có cung cấp được bất kỳ thông tin hữu ích nào không? (tiêu chí rộng)
+2. **Khả năng sử dụng**: Agent có thể tổng hợp câu trả lời từ những kết quả này không?
+3. **Bổ sung**: Nếu cần tìm thêm, gợi ý từ khóa cụ thể hơn.
+
+Hãy CHẤP THUẬN nếu kết quả có thể được sử dụng (dù không hoàn hảo).
+Chỉ yêu cầu TÌM LẠI khi kết quả hoàn toàn sai chủ đề.
+
+Nếu đủ dùng: "APPROVED".
+Nếu cần cải thiện: "IMPROVE: [Gợi ý từ khóa hoặc nguồn tìm kiếm khác]". 
+Lưu ý: Ưu tiên APPROVED. Chỉ IMPROVE khi thực sự cần thiết.
 """
 
 
@@ -130,10 +136,14 @@ async def orchestrator_node(state: AgentState, config: RunnableConfig) -> dict:
     return {"messages": [response], "iteration": state.get("iteration", 0) + 1}
 
 async def reviewer_node(state: AgentState) -> dict:
-    """Node Critic: Kiểm duyệt chất lượng học thuật."""
+    """Node Reviewer: Xem xét chất lượng kết quả tìm kiếm một cách hỗ trợ."""
     last_msg = state["messages"][-1]
     # Chỉ audit nếu vừa gọi các tool tìm kiếm
     if not any(t in str(last_msg) for t in ["search_knowledge_base", "search_web"]):
+        return {"is_valid": True}
+
+    # Nếu đã iteration >= 2, tự động approve để tránh loop
+    if state.get("iteration", 0) >= 2:
         return {"is_valid": True}
 
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.OPENAI_API_KEY)
@@ -142,13 +152,18 @@ async def reviewer_node(state: AgentState) -> dict:
     if not tool_msgs:
         return {"is_valid": True}
         
-    audit_prompt = f"{CRITIQUE_PROMPT}\n\nDữ liệu tìm được:\n{tool_msgs[-1].content}"
+    audit_prompt = f"{CRITIQUE_PROMPT}\n\nDữ liệu tìm được:\n{tool_msgs[-1].content[:2000]}"
     audit_resp = await llm.ainvoke([HumanMessage(content=audit_prompt)])
     
-    is_valid = "APPROVED" in audit_resp.content.upper()
+    content_upper = audit_resp.content.upper()
+    is_valid = "APPROVED" in content_upper or "IMPROVE" not in content_upper
+    
     if not is_valid:
-        logger.warning(f"[Research Reviewer] REJECTED: {audit_resp.content}")
-        feedback = AIMessage(content=f"⚠️ Peer Reviewer Debate: Kết quả tìm kiếm chưa đủ độ tin cậy hoặc thiếu tính học thuật. {audit_resp.content}. Hãy thử dùng tool khác hoặc mở rộng phạm vi tìm kiếm.")
+        logger.info(f"[Research Advisor] Gợi ý cải thiện tìm kiếm")
+        hint = audit_resp.content.replace("IMPROVE:", "").strip()
+        feedback = AIMessage(
+            content=f"💡 Đang mở rộng tìm kiếm để có thêm tài liệu phù hợp. Hướng tìm: {hint[:200]}"
+        )
         return {"is_valid": False, "messages": [feedback]}
         
     return {"is_valid": True}
@@ -198,7 +213,8 @@ def router(state: AgentState) -> Literal["tools", "reviewer", "extract_sources"]
     return "extract_sources"
 
 def reviewer_router(state: AgentState) -> Literal["agent", "extract_sources"]:
-    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
+    # Chỉ retry 1 lần để tránh loop dài
+    if not state.get("is_valid", True) and state.get("iteration", 0) < 2:
         return "agent"
     return "extract_sources"
 

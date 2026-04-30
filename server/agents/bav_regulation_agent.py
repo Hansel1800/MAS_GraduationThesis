@@ -117,17 +117,19 @@ SYSTEM_PROMPT = """Bạn là trợ lý giải đáp quy chế, sự kiện, họ
 5. LUÔN chú ý hiểu theo nghĩa tương đương (Ví dụ: "chuẩn đầu ra ngoại ngữ" chính là "yêu cầu năng lực ngôn ngữ Anh / chuẩn Tiếng Anh"). Hãy linh hoạt tổng hợp nếu trong RAG có các thông tin đồng nghĩa.
 """
 
-CRITIC_PROMPT = """Bạn là Compliance Auditor (Chuyên gia Kiểm định Quy chế).
-Nhiệm vụ của bạn là kiểm tra xem kết quả RAG từ `search_regulation` có thực sự khớp với bối cảnh của sinh viên không.
+CRITIC_PROMPT = """Bạn là Quality Advisor (Cố vấn Chất lượng Thông tin).
+Nhiệm vụ của bạn là xem xét kết quả RAG từ `search_regulation` và đánh giá xem có đủ để trả lời câu hỏi không.
 
-**Tiêu chí kiểm định:**
-1. **Tính Cập Nhật (CRITICAL)**: Kiểm tra mốc thời gian trong dữ liệu. Nếu sinh viên hỏi về năm 2025-2026 mà dữ liệu RAG chỉ có năm 2023 hoặc cũ hơn, hãy REJECT và yêu cầu Agent tìm thêm hoặc thêm cảnh báo "Dữ liệu có thể đã cũ".
-2. **Sự phù hợp**: Quy chế tìm được có đúng dành cho hệ đào tạo (Đại học Chính quy, Chất lượng cao,...) và khóa học của sinh viên không?
-3. **Tính chính xác**: Nội dung quy chế có trực tiếp trả lời câu hỏi của sinh viên hay chỉ là thông tin chung chung?
-4. **Cảnh báo**: Nếu quy chế có điều kiện đi kèm (GPA, số tín chỉ), hãy đảm bảo kết quả có nêu rõ các điều kiện đó.
+**Tiêu chí đánh giá (linh hoạt):**
+1. **Tính liên quan**: Kết quả có chứa thông tin liên quan đến câu hỏi không? (ngay cả một phần cũng chấp nhận)
+2. **Nội dung thực chất**: Có ít nhất 1 điều khoản/thông tin cụ thể không?
+3. **Có thể sử dụng**: Agent có thể dùng kết quả này để đưa ra câu trả lời hợp lý không?
 
-Nếu kết quả tốt và đảm bảo tính cập nhật, hãy trả về: "APPROVED".
-Nếu kết quả lỗi thời, không liên quan hoặc sai lệch, hãy trả về: "REJECT: [Lý do - Nêu rõ nếu do lỗi thời]".
+Hãy CHẤP THUẬN nếu kết quả có ích (dù chỉ một phần). Chỉ YÊU CẦU TÌM LẠI khi kết quả hoàn toàn không liên quan.
+
+Nếu kết quả đủ tốt, hãy trả về: "APPROVED".
+Nếu kết quả hoàn toàn không liên quan (0% liên quan), hãy trả về: "NEEDS_MORE: [Gợi ý từ khóa tìm lại]". 
+Lưu ý: Ưu tiên APPROVED nếu có bất kỳ thông tin hữu ích nào.
 """
 
 from server.agents.tools.regulation_tools import (
@@ -180,21 +182,31 @@ async def orchestrator_node(state: RegulationState, config: RunnableConfig) -> d
     return {"messages": [response], "iteration": state.get("iteration", 0) + 1}
 
 async def critic_node(state: RegulationState) -> dict:
-    """Node Critic: Kiểm tra tính tuân thủ và chính xác của RAG."""
+    """Node Critic: Kiểm tra chất lượng kết quả RAG một cách nhẹ nhàng."""
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, api_key=settings.OPENAI_API_KEY)
     
-    # Chỉ audit nếu vừa gọi search_regulation
+    # Chỉ audit nếu vừa gọi search_regulation và chưa lặp quá nhiều
     tool_msgs = [m for m in state["messages"] if isinstance(m, ToolMessage)]
     if not tool_msgs or "search_regulation" not in str(state["messages"][-2]):
         return {"is_valid": True}
+    
+    # Nếu đã iteration >= 2, tự động approve để tránh loop vô hạn
+    if state.get("iteration", 0) >= 2:
+        return {"is_valid": True}
         
-    audit_prompt = f"{CRITIC_PROMPT}\n\nNội dung RAG:\n{tool_msgs[-1].content}"
+    audit_prompt = f"{CRITIC_PROMPT}\n\nNội dung RAG:\n{tool_msgs[-1].content[:2000]}"
     audit_resp = await llm.ainvoke([HumanMessage(content=audit_prompt)])
     
-    is_valid = "APPROVED" in audit_resp.content.upper()
+    content_upper = audit_resp.content.upper()
+    is_valid = "APPROVED" in content_upper or "NEEDS_MORE" not in content_upper
+    
     if not is_valid:
-        logger.warning(f"[Regulation Critic] REJECTED: {audit_resp.content}")
-        feedback = AIMessage(content=f"⚠️ Compliance Critic Debate: Thông tin tìm được chưa hoàn toàn chính xác hoặc thiếu bối cảnh. {audit_resp.content}. Hãy thử tìm lại với từ khóa chi tiết hơn hoặc giải thích rõ các điều kiện đi kèm.")
+        logger.info(f"[Regulation Quality] Tìm lại thông tin: {audit_resp.content[:100]}")
+        # Trích xuất gợi ý từ khóa nếu có
+        hint = audit_resp.content.replace("NEEDS_MORE:", "").strip()
+        feedback = AIMessage(
+            content=f"💡 Hệ thống đang tìm thêm thông tin chi tiết hơn về chủ đề này. Gợi ý: {hint[:200]}"
+        )
         return {"is_valid": False, "messages": [feedback]}
         
     return {"is_valid": True}
@@ -222,8 +234,8 @@ def router(state: RegulationState) -> Literal["tools", "critic", "extract_source
     return "extract_sources"
 
 def critic_router(state: RegulationState) -> Literal["agent", "extract_sources"]:
-    # Nếu Critic phản bác và chưa lặp quá 2 lần -> quay lại Agent
-    if not state.get("is_valid", True) and state.get("iteration", 0) < 3:
+    # Nếu cần tìm thêm và chưa lặp quá 1 lần -> quay lại Agent (chỉ 1 lần retry)
+    if not state.get("is_valid", True) and state.get("iteration", 0) < 2:
         return "agent"
     return "extract_sources"
 

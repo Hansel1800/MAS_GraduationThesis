@@ -22,6 +22,7 @@ from bs4 import BeautifulSoup
 
 from server.services.file_parser import extract_text_from_bytes
 from server.services.embedding_engine import ingest_text_to_collection
+from server.core.config import settings
 from server.core.logging_config import setup_logger
 
 logger = setup_logger("services.deep_crawl")
@@ -224,6 +225,66 @@ def _extract_file_links_from_html(html: str, base_url: str) -> list[str]:
     return list(dict.fromkeys(links))  # unique
 
 
+def _extract_full_page_content(html: str, base_url: str) -> tuple[str, list[str]]:
+    """
+    Trích xuất nội dung chính từ một trang HTML bất kỳ.
+    
+    Returns:
+        (text_content, file_urls) — nội dung text đã clean + danh sách link file PDF/DOCX
+    
+    Chiến lược (theo độ ưu tiên):
+    1. Tìm .news-detail / article / main content selectors
+    2. Tìm tất cả link file nhúng (PDF trong iframe, embed, object)
+    3. Fallback: lấy toàn bộ body text (loại bỏ nav/footer)
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    
+    # ── Bước 1: Tìm các link file đính kèm ────────────────────────
+    file_urls = _extract_file_links_from_html(html, base_url)
+    
+    # ── Bước 2: Tìm content chính theo selector priority ──────────
+    content_selectors = [
+        ".news-detail",
+        "[id*='HocvienViewNewsDetailWebPart']",
+        ".article-content",
+        ".post-content", 
+        ".entry-content",
+        "article",
+        "[role='main']",
+        "main",
+        ".content-main",
+        "#content",
+        ".page-content",
+    ]
+    
+    content_el = None
+    for selector in content_selectors:
+        content_el = soup.select_one(selector)
+        if content_el:
+            break
+    
+    if content_el:
+        # Lấy title từ h1/h2/h3 trong content
+        body_text = content_el.get_text(separator="\n", strip=True)
+        
+        # Bổ sung link file từ trong content element
+        for a in content_el.find_all("a", href=True):
+            href = _normalize_url(a["href"].strip(), base_url)
+            if _is_file_url(href) and href not in file_urls:
+                file_urls.append(href)
+    else:
+        # ── Bước 3: Fallback — xóa nav/footer/header rồi lấy body ──
+        for tag in soup.find_all(["nav", "footer", "header", "script", "style", "aside"]):
+            tag.decompose()
+        
+        body = soup.find("body")
+        body_text = body.get_text(separator="\n", strip=True) if body else soup.get_text(separator="\n", strip=True)
+    
+    return body_text, file_urls
+
+
+
+
 def _extract_article_links_from_listing(html: str, base_url: str) -> list[dict]:
     """
     Phân tích trang listing quy định / thông báo.
@@ -395,86 +456,57 @@ async def deep_crawl_regulation_listing(
                 file_urls_to_download.append({"url": article_url, "title": article_title})
 
             elif _is_html_url(article_url) or "hvnh.edu.vn" in article_url:
-                # Link HTML → vào trong tìm file đính kèm
+                # Link HTML → vào trong tìm file đính kèm + trích xuất nội dung
                 try:
                     detail_resp = await client.get(article_url)
                     detail_resp.raise_for_status()
                     detail_html = detail_resp.text
-                    detail_soup = BeautifulSoup(detail_html, "html.parser")
-
-                    # 🎯 CHỈ TARGET VÀO NỘI DUNG CHÍNH (.news-detail)
-                    news_content = detail_soup.select_one(".news-detail") or detail_soup.select_one("[id*='HocvienViewNewsDetailWebPart']")
                     
-                    if news_content:
-                        # Cập nhật title từ h3 trong news_content
-                        article_title = news_content.find("h3").get_text(strip=True)[:200] if news_content.find("h3") else article_title
+                    # 🎯 DÙNG HÀM THỐNG NHẤT — trích xuất nội dung + link file
+                    body_text, embedded_file_urls = _extract_full_page_content(detail_html, article_url)
+                    
+                    # Cập nhật title từ h1/h2/h3 trong trang
+                    detail_soup = BeautifulSoup(detail_html, "html.parser")
+                    for heading_tag in ["h1", "h2", "h3"]:
+                        h = detail_soup.find(heading_tag)
+                        if h and len(h.get_text(strip=True)) > 10:
+                            article_title = h.get_text(strip=True)[:200]
+                            break
+                    
+                    # Thêm tất cả file URLs tìm được (iframe PDF, embed, a href)
+                    for file_url_found in embedded_file_urls:
+                        file_urls_to_download.append({"url": file_url_found, "title": article_title})
+                    
+                    # 💾 LƯU NỘI DUNG HTML VÀO MINIO + LOCAL (dù có hay không có file đính kèm)
+                    from server.services.data_cleaner import clean_text_to_markdown_regex
+                    from server.services.data_persistence import save_data
+                    
+                    cleaned_md = clean_text_to_markdown_regex(body_text, doc_type=doc_type)
+                    
+                    if len(cleaned_md) >= 100:
+                        save_data(
+                            agent="regulation",
+                            raw_content=detail_html.encode("utf-8"),
+                            processed_md=cleaned_md,
+                            source_url=article_url,
+                            title=article_title
+                        )
+                        logger.info(f"[DeepCrawl] HTML content saved: {article_title[:60]} ({len(cleaned_md)} chars)")
                         
-                        # Tìm link file đính kèm TRONG khung bài viết
-                        file_links = []
-                        for clean_a in news_content.find_all("a", href=True):
-                            a_text = clean_a.get_text(strip=True).lower()
-                            a_href = _normalize_url(clean_a["href"], article_url)
-                            if any(kw in a_text for kw in ["tại đây", "tai day", "xem", "tải", "download"]) or _is_file_url(a_href) or "drive.google.com" in a_href:
-                                file_links.append(a_href)
-                        
-                        file_links = list(dict.fromkeys(file_links))
-
-                        if file_links:
-                            for fl in file_links:
-                                file_urls_to_download.append({"url": fl, "title": article_title})
-                        
-                        # 🎯 TRÍCH XUẤT TEXT CHẤT LƯỢNG CAO
-                        body_text = news_content.get_text(separator="\n", strip=True)
-                        
-                        # Fallback nếu news_content quá ít chữ -> có thể link PDF nằm ngoài news-detail
-                        if len(body_text) < 200 and not file_urls_to_download:
-                             extra_links = _extract_file_links_from_html(detail_html, article_url)
-                             for el in extra_links:
-                                 file_urls_to_download.append({"url": el, "title": article_title})
-
-                        # 💾 LƯU DỮ LIỆU ĐỂ HẬU KIỂM
-                        from server.services.data_cleaner import clean_text_to_markdown_regex
-                        from server.services.data_persistence import save_data
-                        
-                        cleaned_md = clean_text_to_markdown_regex(body_text, doc_type=doc_type)
-                        
-                        # Lưu dữ liệu bài viết HTML nếu có nội dung
-                        if len(cleaned_md) > 100:
-                            save_data(
-                                agent="regulation",
-                                raw_content=detail_html.encode("utf-8"),
-                                processed_md=cleaned_md,
-                                source_url=article_url,
-                                title=article_title
-                            )
+                        # Nếu không tìm thấy file đính kèm → dùng nội dung HTML trực tiếp để index
+                        if not file_urls_to_download:
+                            file_urls_to_download.append({
+                                "url": article_url,
+                                "title": article_title,
+                                "_html_content": cleaned_md,
+                            })
                     else:
-                        # Fallback khi không thấy .news-detail
-                        body_text = detail_soup.get_text("\n", strip=True)
-                        
-                        # Vẫn cố gắng tìm file link trong toàn trang
-                        extra_links = _extract_file_links_from_html(detail_html, article_url)
-                        for el in extra_links:
-                            file_urls_to_download.append({"url": el, "title": article_title})
-
-                        if len(body_text) >= 150:
-                            from server.services.data_cleaner import clean_text_to_markdown_regex
-                            from server.services.data_persistence import save_data
-                            
-                            cleaned_md = clean_text_to_markdown_regex(body_text, doc_type=doc_type)
-                            save_data(
-                                agent="regulation",
-                                raw_content=detail_html.encode("utf-8"),
-                                processed_md=cleaned_md,
-                                source_url=article_url,
-                                title=article_title
-                            )
-                            
-                            if not file_urls_to_download:
-                                file_urls_to_download.append({
-                                    "url": article_url,
-                                    "title": article_title,
-                                    "_html_content": cleaned_md,
-                                })
+                        logger.debug(f"[DeepCrawl] HTML content too short ({len(cleaned_md)} chars), skip: {article_url[:60]}")
+                        # Nhưng vẫn thử download file nếu có
+                        if not file_urls_to_download:
+                            extra_links = _extract_file_links_from_html(detail_html, article_url)
+                            for el in extra_links:
+                                file_urls_to_download.append({"url": el, "title": article_title})
 
                     await asyncio.sleep(0.5)
                 except Exception as e:
@@ -484,6 +516,7 @@ async def deep_crawl_regulation_listing(
             else:
                 skipped += 1
                 continue
+
 
             # ── Bước 4: Download + Extract + Index ──────────────
             for file_entry in file_urls_to_download:
@@ -509,14 +542,17 @@ async def deep_crawl_regulation_listing(
                 if "_html_content" in file_entry:
                     full_text = file_entry["_html_content"]
                     fmt = "html"
+                    raw_bytes_to_save = full_text.encode("utf-8")
                 else:
                     # Download file thực sự
+                    raw_bytes_to_save = b""
                     try:
                         fname = file_url.split("?")[0].split("/")[-1] or "doc.pdf"
                         file_resp = await client.get(file_url)
                         file_resp.raise_for_status()
                         content_type = file_resp.headers.get("content-type", "")
-                        parsed = extract_text_from_bytes(file_resp.content, fname, content_type)
+                        raw_bytes_to_save = file_resp.content
+                        parsed = extract_text_from_bytes(raw_bytes_to_save, fname, content_type)
 
                         if not parsed["ok"] or len(parsed.get("text", "").strip()) < 50:
                             logger.warning(f"[DeepCrawl] Extract failed or too short: {file_url[:60]}")
@@ -544,15 +580,16 @@ async def deep_crawl_regulation_listing(
                     failed.append({"url": file_url, "reason": "too short after cleaning"})
                     continue
 
-                # 💾 LƯU DỮ LIỆU ĐỂ HẬU KIỂM (Full Flow Update)
+                # 💾 LƯU DỮ LIỆU VÀO LOCAL + MINIO
                 from server.services.data_persistence import save_data
                 raw_path, proc_path = save_data(
                     agent="regulation",
-                    raw_content=file_resp.content if "_html_content" not in file_entry else detail_html.encode("utf-8"),
+                    raw_content=raw_bytes_to_save,
                     processed_md=full_text,
                     source_url=file_url,
                     title=file_title
                 )
+
 
                 # Index vào ChromaDB
                 chunk_count = ingest_text_to_collection(
