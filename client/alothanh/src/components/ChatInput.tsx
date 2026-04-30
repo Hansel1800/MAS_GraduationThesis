@@ -98,8 +98,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend }) => {
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate max-w-[200px]">{selectedFile.name}</span>
               <span className="text-[10px] text-slate-500 uppercase">{(selectedFile.size / 1024).toFixed(1)} KB</span>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setSelectedFile(null)}
               className="ml-2 hover:text-red-500 text-slate-400 transition-colors"
             >
@@ -112,20 +112,20 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend }) => {
           onSubmit={handleSend}
           className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-700 p-2 group transition-all focus-within:ring-2 ring-primary/20"
         >
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            className="hidden" 
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
             onChange={handleFileChange}
             accept=".pdf,.docx,.doc,.txt,image/*"
           />
           <div className="flex items-center gap-2">
             {/* Action Buttons */}
             <div className="flex gap-1 pl-2 shrink-0">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="p-2 text-slate-400 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-all" 
+                className="p-2 text-slate-400 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-all"
                 title="Đính kèm file (PDF, Docx, Ảnh...)"
               >
                 <span className="material-symbols-outlined">add_circle</span>
@@ -149,8 +149,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend }) => {
                 type="button"
                 onClick={toggleMic}
                 className={`p-2 rounded-xl transition-all ${isListening
-                    ? "text-red-500 bg-red-50 dark:bg-red-500/20 animate-pulse"
-                    : "text-slate-400 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-700"
+                  ? "text-red-500 bg-red-50 dark:bg-red-500/20 animate-pulse"
+                  : "text-slate-400 hover:text-primary hover:bg-slate-50 dark:hover:bg-slate-700"
                   }`}
                 title={isListening ? "Đang ghi âm... Nhấp để dừng" : "Ghi âm giọng nói"}
               >
@@ -170,7 +170,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend }) => {
           </div>
         </form>
         <p className="text-center text-[10px] text-slate-400 mt-3 font-medium uppercase tracking-widest">
-          Cung cấp bởi Lương khô team • Phiên bản 1.0
+          AI có thể mắc lỗi, cần kiểm tra lại thông tin • Phiên bản 1.0
         </p>
       </div>
     </div>

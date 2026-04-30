@@ -35,6 +35,29 @@ FILE_EXTS = re.compile(r"\.(pdf|docx|doc|pptx|ppt|txt)(\?.*)?$", re.IGNORECASE)
 HTML_EXTS = re.compile(r"\.html?(\?.*)?$", re.IGNORECASE)
 
 
+# ── Mapping doc_type → ChromaDB collection riêng biệt ─────────────────────────
+# QUAN TRỌNG: Mỗi agent chỉ search trong collection của nó — phải đúng collection!
+DOC_TYPE_COLLECTION_MAP: dict[str, str] = {
+    "quy_che":               "BAV_Knowledge_Base",      # Regulation Agent
+    "thong_bao":             "BAV_Knowledge_Base",      # Regulation Agent (thông báo chung)
+    "dao_tao":               "BAV_Knowledge_Base",      # Regulation Agent
+    "thu_tuc":               "BAV_Knowledge_Base",      # Regulation Agent
+    "lich_hoc_thi":          "BAV_Knowledge_Base",      # Regulation Agent
+    "tuyen_sinh":            "BAV_Knowledge_Base",      # Regulation Agent
+    "doi_ngu_can_bo":        "BAV_Knowledge_Base",      # Regulation Agent
+    "hoc_bong":              "BAV_Scholarships",        # Scholarship Agent
+    "nghien_cuu_khoa_hoc":   "BAV_Research_Papers",    # Research Agent
+    "nghien_cuu":            "BAV_Research_Papers",    # Research Agent (alias)
+}
+
+
+def _get_collection_for_doc_type(doc_type: str) -> str:
+    """Trả về ChromaDB collection phù hợp theo doc_type."""
+    collection = DOC_TYPE_COLLECTION_MAP.get(doc_type, settings.COLLECTION_KNOWLEDGE)
+    logger.debug(f"[DeepCrawl] doc_type='{doc_type}' → collection='{collection}'")
+    return collection
+
+
 def _normalize_url(href: str, base_url: str) -> str:
     """Chuẩn hóa relative URL thành absolute URL."""
     if href.startswith("http"):
@@ -388,7 +411,7 @@ def _save_to_postgres(title: str, source_url: str, doc_type: str, chunk_count: i
                 language="vi",
                 processing_status="done",
                 chunk_count=chunk_count,
-                chroma_collection=settings.COLLECTION_KNOWLEDGE,
+                chroma_collection=_get_collection_for_doc_type(doc_type),
                 raw_file_path=raw_path,
                 processed_file_path=proc_path
             )
@@ -591,9 +614,10 @@ async def deep_crawl_regulation_listing(
                 )
 
 
-                # Index vào ChromaDB
+                # Index vào ChromaDB — route đúng collection theo doc_type
+                target_collection = _get_collection_for_doc_type(doc_type)
                 chunk_count = ingest_text_to_collection(
-                    collection_name=settings.COLLECTION_KNOWLEDGE,
+                    collection_name=target_collection,
                     text=full_text[:60000],
                     source=file_url,
                     extra_metadata={
@@ -605,6 +629,7 @@ async def deep_crawl_regulation_listing(
                     chunk_size=600,
                     chunk_overlap=80,
                 )
+                logger.info(f"[DeepCrawl] Routed to collection '{target_collection}' ({doc_type})")
 
                 # Lưu PostgreSQL
                 _save_to_postgres(
