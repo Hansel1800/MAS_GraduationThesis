@@ -206,16 +206,10 @@ def extract_sources(state: AgentState) -> dict:
 # =====================================================
 # ROUTING LOGIC
 # =====================================================
-def router(state: AgentState) -> Literal["tools", "reviewer", "extract_sources"]:
+def router(state: AgentState) -> Literal["tools", "extract_sources"]:
     last = state["messages"][-1]
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
-    return "extract_sources"
-
-def reviewer_router(state: AgentState) -> Literal["agent", "extract_sources"]:
-    # Chỉ retry 1 lần để tránh loop dài
-    if not state.get("is_valid", True) and state.get("iteration", 0) < 2:
-        return "agent"
     return "extract_sources"
 
 
@@ -237,15 +231,11 @@ def create_research_agent_graph():
     
     workflow.add_conditional_edges("agent", router, {
         "tools": "tools",
-        "reviewer": "reviewer",
         "extract_sources": "extract_sources",
     })
     
     workflow.add_edge("tools", "reviewer")
-    workflow.add_conditional_edges("reviewer", reviewer_router, {
-        "agent": "agent",
-        "extract_sources": "extract_sources"
-    })
+    workflow.add_edge("reviewer", "agent")
     
     workflow.add_edge("extract_sources", END)
     

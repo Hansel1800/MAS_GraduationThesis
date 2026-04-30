@@ -226,17 +226,11 @@ def extract_sources(state: RegulationState) -> dict:
 # =====================================================
 # ROUTING
 # =====================================================
-def router(state: RegulationState) -> Literal["tools", "critic", "extract_sources"]:
+def router(state: RegulationState) -> Literal["tools", "extract_sources"]:
     last = state["messages"][-1]
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
     # Sau node agent, nếu không có tool calls thì sang extract_sources để END
-    return "extract_sources"
-
-def critic_router(state: RegulationState) -> Literal["agent", "extract_sources"]:
-    # Nếu cần tìm thêm và chưa lặp quá 1 lần -> quay lại Agent (chỉ 1 lần retry)
-    if not state.get("is_valid", True) and state.get("iteration", 0) < 2:
-        return "agent"
     return "extract_sources"
 
 
@@ -254,15 +248,11 @@ def create_regulation_graph():
     
     workflow.add_conditional_edges("agent", router, {
         "tools": "tools",
-        "critic": "critic",
         "extract_sources": "extract_sources",
     })
     
     workflow.add_edge("tools", "critic")
-    workflow.add_conditional_edges("critic", critic_router, {
-        "agent": "agent",
-        "extract_sources": "extract_sources"
-    })
+    workflow.add_edge("critic", "agent")
     
     workflow.add_edge("extract_sources", END)
     

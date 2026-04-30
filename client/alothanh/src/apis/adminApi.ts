@@ -77,11 +77,14 @@ export interface CreateScholarshipPayload {
 export interface AgentStat {
   id: string; agent_code: string; name: string; status: string; model: string;
   calls: number; success: number; errors: number; avg_latency: number;
-  tokens_today: number; cost_today: number; messages_today: number;
+  tokens_today: number; tokens_total: number; cost_today: number; cost_total: number;
+  messages_today: number;
+  chart_data: { date: string; calls: number; tokens: number; cost: number; latency: number }[];
+  pricing: { model: string; input_per_1m: number; output_per_1m: number; currency: string };
 }
 export interface AgentLog {
   time: string; level: "info" | "warn" | "error"; agent: string;
-  agent_code: string; message: string; latency_ms: number | null; tokens: number | null;
+  agent_code: string; message: string; latency_ms: number | null; tokens: number | null; cost_usd?: number;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

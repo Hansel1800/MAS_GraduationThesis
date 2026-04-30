@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faRobot, faCircle, faCheck, faXmark,
@@ -106,10 +106,31 @@ const AgentMonitor: React.FC = () => {
 
   // ── Totals from real data ──────────────────────────────────────────────────
   const totalCalls = agents.reduce((s, a) => s + a.calls, 0);
-  const totalTokens = agents.reduce((s, a) => s + a.tokens_today, 0);
-  const totalCost = agents.reduce((s, a) => s + a.cost_today, 0);
+  const totalTokens = agents.reduce((s, a) => s + (a.tokens_total ?? a.tokens_today), 0);
+  const totalCost = agents.reduce((s, a) => s + (a.cost_total ?? a.cost_today), 0);
   const totalErrors = agents.reduce((s, a) => s + a.errors, 0);
-  const maxCost = Math.max(...agents.map(a => a.cost_today), 0.001);
+
+  // Aggregate chart: merge all agents' chart_data by date
+  const mergedChart = React.useMemo(() => {
+    const map: Record<string, { date: string; calls: number; tokens: number; cost: number; latency: number; count: number }> = {};
+    agents.forEach(ag => {
+      (ag.chart_data || []).forEach(d => {
+        if (!map[d.date]) map[d.date] = { date: d.date, calls: 0, tokens: 0, cost: 0, latency: 0, count: 0 };
+        map[d.date].calls   += d.calls;
+        map[d.date].tokens  += d.tokens;
+        map[d.date].cost    += d.cost;
+        map[d.date].latency += d.latency;
+        if (d.calls > 0) map[d.date].count++;
+      });
+    });
+    return Object.values(map).sort((a, b) => a.date.localeCompare(b.date)).map(d => ({
+      ...d,
+      latency: d.count > 0 ? Math.round(d.latency / d.count) : 0,
+      cost: parseFloat(d.cost.toFixed(6)),
+    }));
+  }, [agents]);
+
+  const pricingInfo = agents[0]?.pricing;
 
   return (
     <div className="p-6 min-h-screen" style={{ background: "#f0f2f5" }}>
@@ -150,9 +171,9 @@ const AgentMonitor: React.FC = () => {
       {/* ── Global KPIs ── */}
       <div className="grid grid-cols-4 gap-4 mb-5">
         {[
-          { label: "Tổng lượt gọi hôm nay", value: loading ? "—" : totalCalls.toLocaleString("vi-VN"), sub: "Tất cả agents", color: "#0891b2", bg: "#eff6ff" },
-          { label: "Tổng tokens tiêu thụ", value: loading ? "—" : `${(totalTokens / 1000).toFixed(1)}K`, sub: totalCost > 0 ? `≈ $${totalCost.toFixed(4)}` : "Miễn phí", color: "#7c3aed", bg: "#faf5ff" },
-          { label: "Chi phí hôm nay", value: loading ? "—" : `$${totalCost.toFixed(4)}`, sub: "GPT-4o-mini rate", color: "#16a34a", bg: "#f0fdf4" },
+                  { label: "Tổng lượt gọi hôm nay", value: loading ? "—" : totalCalls.toLocaleString("vi-VN"), sub: "Tất cả agents", color: "#0891b2", bg: "#eff6ff" },
+          { label: "Tổng tokens (all-time)", value: loading ? "—" : totalTokens >= 1000 ? `${(totalTokens/1000).toFixed(1)}K` : totalTokens.toString(), sub: "Theo chuẩn OpenAI tokenizer", color: "#7c3aed", bg: "#faf5ff" },
+          { label: "Chi phí tích lũy (USD)", value: loading ? "—" : `$${totalCost.toFixed(4)}`, sub: pricingInfo ? `GPT-4o-mini $${pricingInfo.input_per_1m}/1M in · $${pricingInfo.output_per_1m}/1M out` : "GPT-4o-mini rate", color: "#16a34a", bg: "#f0fdf4" },
           { label: "Tổng lỗi", value: loading ? "—" : totalErrors.toString(), sub: totalCalls > 0 ? `${((totalErrors / totalCalls) * 100).toFixed(1)}% error rate` : "Chưa có dữ liệu", color: "#dc2626", bg: "#fef2f2" },
         ].map((k, i) => (
           <div key={i} className="bg-white rounded-2xl p-5" style={{ border: "1px solid #e2e8f0" }}>
@@ -266,9 +287,17 @@ const AgentMonitor: React.FC = () => {
                   </div>
                 )}
 
-                {/* Cost */}
-                <div className="mt-2 text-right text-xs text-slate-400">
-                  Chi phí: <span className="font-semibold" style={{ color: "#16a34a" }}>${ag.cost_today.toFixed(4)}</span>
+                                {/* Cost & Tokens summary */}
+                <div className="mt-2 flex items-center justify-between text-xs">
+                  <span className="text-slate-400">
+                    🪙 {(ag.tokens_total ?? ag.tokens_today) >= 1000
+                      ? `${((ag.tokens_total ?? ag.tokens_today)/1000).toFixed(1)}K tokens`
+                      : `${ag.tokens_total ?? ag.tokens_today} tokens`
+                    } tổng
+                  </span>
+                  <span className="font-semibold" style={{ color: "#16a34a" }}>
+                    ${(ag.cost_total ?? ag.cost_today).toFixed(5)}
+                  </span>
                 </div>
               </div>
             );
@@ -276,76 +305,96 @@ const AgentMonitor: React.FC = () => {
         )}
       </div>
 
-      {/* ── Performance Charts ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-5">
-        {/* Calls Chart */}
-        <div className="bg-white rounded-2xl p-5 flex flex-col h-64" style={{ border: "1px solid #e2e8f0" }}>
-          <div className="font-bold text-slate-700 text-xs mb-4 text-center">📊 Lượt gọi API</div>
-          {loading || !agents.length ? <div className="text-xs text-slate-400 text-center m-auto">Không có dữ liệu</div> : (
+            {/* ── 7-Day Trend Charts ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+        {/* Calls 7-day */}
+        <div className="bg-white rounded-2xl p-5 flex flex-col" style={{ border: "1px solid #e2e8f0", height: 280 }}>
+          <div className="font-bold text-slate-700 text-xs mb-1">📊 Lượt gọi API — 7 ngày qua</div>
+          <div className="text-[10px] text-slate-400 mb-3">Tổng tất cả agents</div>
+          {loading || mergedChart.length === 0 ? (
+            <div className="text-xs text-slate-400 text-center m-auto">Chưa có dữ liệu</div>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...agents].sort((a, b) => b.calls - a.calls).map(ag => ({ ...ag, displayName: getAgentMeta(ag.agent_code).name || ag.name }))} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
-                <XAxis dataKey="displayName" tick={{ fontSize: 10 }} tickFormatter={(val) => val.split(' ')[1] || val} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }} />
-                <Bar dataKey="calls" name="Lượt gọi" radius={[4, 4, 0, 0]}>
-                  {agents.map((entry, index) => <Cell key={`cell-${index}`} fill={getAgentMeta(entry.agent_code).color} />)}
-                </Bar>
+              <BarChart data={mergedChart} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
+                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                  formatter={(val: any) => [`${val} lượt`, "Gọi API"]} />
+                <Bar dataKey="calls" name="Lượt gọi" fill="#0891b2" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
-        {/* Latency Chart */}
-        <div className="bg-white rounded-2xl p-5 flex flex-col h-64" style={{ border: "1px solid #e2e8f0" }}>
-          <div className="font-bold text-slate-700 text-xs mb-4 text-center">⚡ Độ trễ trung bình (ms)</div>
-          {loading || !agents.length ? <div className="text-xs text-slate-400 text-center m-auto">Không có dữ liệu</div> : (
+        {/* Tokens 7-day */}
+        <div className="bg-white rounded-2xl p-5 flex flex-col" style={{ border: "1px solid #e2e8f0", height: 280 }}>
+          <div className="font-bold text-slate-700 text-xs mb-1">🪙 Token tiêu thụ — 7 ngày qua</div>
+          <div className="text-[10px] text-slate-400 mb-3">Đơn vị: token (chuẩn OpenAI tokenizer)</div>
+          {loading || mergedChart.length === 0 ? (
+            <div className="text-xs text-slate-400 text-center m-auto">Chưa có dữ liệu</div>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...agents].sort((a, b) => b.avg_latency - a.avg_latency).map(ag => ({ ...ag, displayName: getAgentMeta(ag.agent_code).name || ag.name }))} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
-                <XAxis dataKey="displayName" tick={{ fontSize: 10 }} tickFormatter={(val) => val.split(' ')[1] || val} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }} />
-                <Bar dataKey="avg_latency" name="Độ trễ (ms)" radius={[4, 4, 0, 0]}>
-                  {agents.map((entry, index) => <Cell key={`cell-${index}`} fill={getAgentMeta(entry.agent_code).color} />)}
-                </Bar>
+              <BarChart data={mergedChart} margin={{ top: 0, right: 0, left: -10, bottom: 0 }}>
+                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} />
+                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                  formatter={(val: any) => [`${val.toLocaleString()} tokens`, "Token"]} />
+                <Bar dataKey="tokens" name="Tokens" fill="#7c3aed" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
-        {/* Tokens Chart */}
-        <div className="bg-white rounded-2xl p-5 flex flex-col h-64" style={{ border: "1px solid #e2e8f0" }}>
-          <div className="font-bold text-slate-700 text-xs mb-4 text-center">🪙 Token tiêu thụ</div>
-          {loading || !agents.length ? <div className="text-xs text-slate-400 text-center m-auto">Không có dữ liệu</div> : (
+        {/* Cost 7-day */}
+        <div className="bg-white rounded-2xl p-5 flex flex-col" style={{ border: "1px solid #e2e8f0", height: 280 }}>
+          <div className="font-bold text-slate-700 text-xs mb-1">💲 Chi phí (USD) — 7 ngày qua</div>
+          <div className="text-[10px] text-slate-400 mb-3">
+            {pricingInfo ? `GPT-4o-mini · Input $${pricingInfo.input_per_1m}/1M · Output $${pricingInfo.output_per_1m}/1M` : "GPT-4o-mini OpenAI pricing"}
+          </div>
+          {loading || mergedChart.length === 0 ? (
+            <div className="text-xs text-slate-400 text-center m-auto">Chưa có dữ liệu</div>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...agents].sort((a, b) => b.tokens_today - a.tokens_today).map(ag => ({ ...ag, displayName: getAgentMeta(ag.agent_code).name || ag.name }))} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
-                <XAxis dataKey="displayName" tick={{ fontSize: 10 }} tickFormatter={(val) => val.split(' ')[1] || val} />
-                <YAxis tick={{ fontSize: 10 }} tickFormatter={(val) => val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val} />
-                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }} />
-                <Bar dataKey="tokens_today" name="Tokens" radius={[4, 4, 0, 0]}>
-                  {agents.map((entry, index) => <Cell key={`cell-${index}`} fill={getAgentMeta(entry.agent_code).color} />)}
-                </Bar>
-              </BarChart>
+              <LineChart data={mergedChart} margin={{ top: 0, right: 10, left: -10, bottom: 0 }}>
+                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `$${v.toFixed(4)}`} />
+                <RechartsTooltip contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                  formatter={(val: any) => [`$${Number(val).toFixed(6)}`, "Chi phí"]} />
+                <Line type="monotone" dataKey="cost" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} name="Chi phí ($)" />
+              </LineChart>
             </ResponsiveContainer>
           )}
         </div>
 
-        {/* Cost Chart */}
-        <div className="bg-white rounded-2xl p-5 flex flex-col h-64" style={{ border: "1px solid #e2e8f0" }}>
-          <div className="font-bold text-slate-700 text-xs mb-4 text-center">💲 Chi phí ($)</div>
-          {loading || !agents.length ? <div className="text-xs text-slate-400 text-center m-auto">Không có dữ liệu</div> : (
+        {/* Per-agent calls bar */}
+        <div className="bg-white rounded-2xl p-5 flex flex-col" style={{ border: "1px solid #e2e8f0", height: 280 }}>
+          <div className="font-bold text-slate-700 text-xs mb-1">🤖 Lượt gọi theo Agent</div>
+          <div className="text-[10px] text-slate-400 mb-3">All-time · Sắp xếp theo số lượt gọi</div>
+          {loading || agents.length === 0 ? (
+            <div className="text-xs text-slate-400 text-center m-auto">Chưa có dữ liệu</div>
+          ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...agents].sort((a, b) => b.cost_today - a.cost_today).map(ag => ({ ...ag, displayName: getAgentMeta(ag.agent_code).name || ag.name }))} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
-                <XAxis dataKey="displayName" tick={{ fontSize: 10 }} tickFormatter={(val) => val.split(' ')[1] || val} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <RechartsTooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: "8px", fontSize: "12px" }} />
-                <Bar dataKey="cost_today" name="Chi phí ($)" radius={[4, 4, 0, 0]}>
-                  {agents.map((entry, index) => <Cell key={`cell-${index}`} fill={getAgentMeta(entry.agent_code).color} />)}
+              <BarChart
+                data={[...agents].sort((a, b) => b.calls - a.calls).map(ag => ({
+                  ...ag,
+                  displayName: getAgentMeta(ag.agent_code).name.replace("Agent ", ""),
+                }))}
+                margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                layout="vertical"
+              >
+                <XAxis type="number" tick={{ fontSize: 10 }} />
+                <YAxis type="category" dataKey="displayName" tick={{ fontSize: 9 }} width={80} />
+                <RechartsTooltip contentStyle={{ borderRadius: "8px", fontSize: "12px" }}
+                  formatter={(val: any) => [`${val} lượt`, "Lượt gọi"]} />
+                <Bar dataKey="calls" name="Lượt gọi" radius={[0, 4, 4, 0]}>
+                  {agents.map((entry, i) => <Cell key={i} fill={getAgentMeta(entry.agent_code).color} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
       </div>
+
 
       {/* ── Live Logs ── */}
       <div className="bg-white rounded-2xl p-5 mb-5" style={{ border: "1px solid #e2e8f0" }}>

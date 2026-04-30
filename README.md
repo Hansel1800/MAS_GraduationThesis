@@ -470,59 +470,101 @@ return [{
 
 ---
 
-## ✅ Hành động tiếp theo bạn cần làm (Next Steps)
+## 🆕 Cập nhật Gần Nhất (Sẵn sàng Defense)
 
-### Bước 1: Kiểm tra n8n Workflow 1 hoạt động đúng
+- **Fix lỗi ChromaDB**: Cố định (pin) phiên bản chromadb/chroma:0.5.23 trong docker-compose.yml để xử lý dứt điểm lỗi KeyError: '_type' khi schema thay đổi.
+- **Fix UI Chat History**: Xử lý lỗi HTTP 500 trong chat_history_router.py do gán giá trị sai cho property gent_code (chỉ đọc), giúp lưu đầy đủ câu hỏi của người dùng và hiển thị đúng trên Sidebar.
+- **Tối ưu UX Frontend**: 
+  - Cải tiến giao diện Form tạo user (fix lỗi lost focus trên CreateUserModal.tsx).
+  - Chỉnh sửa Nút Gợi ý (Chips) bám sát dữ liệu thật (VD: Tra cứu Đào tạo chuẩn, Học bổng Khuyến khích, Tạp chí NCKH, Code FastAPI/React).
+  - Định dạng lại lời chào Welcome của các Agent thành Markdown danh sách gọn gàng, trực quan.
 
+---
+
+## 🚀 Hướng dẫn Triển khai lên VPS Production (Dành cho DevOps)
+
+Dữ liệu cục bộ (Local) của hệ thống hiện tại **đã được nạp đầy đủ và chuẩn hóa 100%**. Để đưa lên VPS Production (`bavassistant.io.vn`) mà không bị mất dữ liệu, DevOps vui lòng thực hiện tuần tự các bước sau:
+
+### Bước 1: Đóng gói toàn bộ dữ liệu từ Local
+Toàn bộ dữ liệu của hệ thống (Vector DB, File vật lý, Relational DB) đều nằm trong thư mục `docker_data/` tại máy Local.
+1. Tắt toàn bộ Docker ở máy Local:
+   ```bash
+   docker compose down
+   ```
+2. Nén toàn bộ thư mục `docker_data`:
+   - Nén thư mục `docker_data/chroma` (Chứa Vector DB 0.5.20 ổn định).
+   - Nén thư mục `docker_data/minio` (Chứa toàn bộ file PDF/DOCX đã bóc tách).
+   - Nén thư mục `docker_data/postgres` (Chứa CSDL Session, User).
+   *(Lưu ý: Có thể dùng WinRAR hoặc lệnh `tar -czvf docker_data.tar.gz docker_data/`)*
+
+### Bước 2: Chuyển dữ liệu lên VPS Production
+1. Upload file nén `docker_data.tar.gz` lên VPS Production (qua SCP, SFTP, MobaXterm...).
+2. Tại VPS, giải nén đè vào thư mục gốc của project:
+   ```bash
+   tar -xzvf docker_data.tar.gz -C /path/to/Graduation_Thesis/
+   ```
+3. Đảm bảo cấp quyền cho thư mục MinIO và ChromaDB để Docker có quyền đọc ghi:
+   ```bash
+   sudo chmod -R 777 docker_data/
+   ```
+
+### Bước 3: Pull Code & Khởi chạy với Pinned Versions
+ChromaDB đã được khóa version ở `0.5.20` để tránh lỗi `KeyError: '_type'`. Tuyệt đối không tự ý upgrade `chromadb` lên bản `0.5.23`.
+```bash
+git pull origin main
+docker compose pull     # Tải chính xác các image version đã cấu hình (chroma:0.5.20)
+docker compose up -d    # Khởi chạy ngầm toàn bộ dịch vụ (Postgres, MinIO, ChromaDB)
+```
+
+### Bước 4: Kiểm tra Sức khỏe Hệ thống
+- **ChromaDB**: Kiểm tra dữ liệu vector có nhận diện đủ hay không bằng cách gọi API liệt kê Collections.
+- **MinIO**: Đăng nhập `http://bavassistant.io.vn:9001` (user/pass: `minioadmin`/`minioadmin`) xem các bucket `academic-sources`, `it-knowledge-base` đã hiển thị đủ các file `.txt` và `.md` chưa.
+- **API**: `curl https://bavassistant.io.vn/api/v1/health`
+
+**⚠️ CẢNH BÁO QUAN TRỌNG:** KHÔNG được chạy script nạp lại dữ liệu (seed/ingest) trên VPS nếu thư mục `docker_data` đã được nén từ Local lên thành công, vì nó sẽ gây trùng lặp chunks trong ChromaDB.
+
+---
+
+## ✅ Hướng tiếp theo (Roadmap & Next Steps)
+
+### 1. Chuẩn bị Kịch bản Demo cho Buổi Bảo vệ (Defense Day)
+- **Tạo Account Sinh Viên Mẫu**: Thêm tài khoản sinh viên với thông tin ngành, khóa cụ thể để demo tính cá nhân hóa của Regulation Agent.
+- **Tạo CV Mẫu**: Chuẩn bị sẵn 2 file CV (1 file Tốt, 1 file Kém) để test Job Agent, cho hội đồng thấy cách hệ thống chấm điểm và gửi Mail HR tự động qua n8n.
+
+### 2. Tinh chỉnh LLM Prompts (System Prompts)
+- Chạy thử nghiệm các câu hỏi "bẫy" (trap questions) và theo dõi qua Streamlit Dashboard để đảm bảo các Agent không bị Hallucination.
+- Tinh chỉnh `agent_router.py` để xử lý các câu hỏi nằm ngoài phạm vi 6 Agent (ví dụ: các câu hỏi tán gẫu hoặc nằm ngoài ngữ cảnh HVNH).
+
+### 3. Review Security & Token Usage
+- Theo dõi log chi phí trên `Streamlit Analytics` để cân đối giới hạn token/ngày cho mỗi user, tránh việc bị DDoS làm cạn kiệt tài khoản OpenAI.
+- Bật giới hạn Rate Limiting trên API Kong / Nginx.
+
+### 4. Kiểm tra và Test các Luồng Dữ Liệu (Dành cho Tester & DevOps)
+
+#### A. Test n8n Workflow 1 (Crawl Data định kỳ)
 1. **Mở n8n** tại `https://scraping.n8nBAV.space`
-2. **Workflow 1 "Luồng lấy dữ liệu từ BAV"** — cập nhật lại URL trong 4 node crawl:
+2. **Cập nhật URL** trong 4 node crawl:
    ```
    URL = https://bavassistant.io.vn/api/v1/agents/regulation/admin/deep-crawl-regulations
    Header: X-API-Key = BAV_Secret_2026_###
    ```
-3. **Chạy test bằng tay**: Click "Execute Workflow" → xem kết quả từng node
-4. **Kiểm tra Telegram**: Bot có gửi message không?
+3. **Chạy test bằng tay**: Click "Execute Workflow" → kiểm tra Telegram bot.
 
-### Bước 2: Kiểm tra n8n Workflow 2 (Scrape JD)
-
-1. **Workflow 2 "Luồng lấy dữ liệu và lưu vào ChromaDB"** — cập nhật URL node "FastAPI Index":
+#### B. Test n8n Workflow 2 (Scrape JD)
+1. **Cập nhật URL** node "FastAPI Index":
    ```
    URL = https://bavassistant.io.vn/api/v1/agents/job/ingest
    Header: X-API-Key = BAV_Secret_2026_###
    ```
-2. **Test**: Gửi POST request thử:
+2. **Gửi POST request thử**:
    ```bash
    curl -X POST https://scraping.n8nBAV.space/webhook/scrape-jd \
      -H "Content-Type: application/json" \
      -d '{"url": "https://www.topcv.vn/viec-lam/...", "company": "VCB"}'
    ```
 
-### Bước 3: Nạp dữ liệu đầy đủ vào từng Agent
-
-Chạy các script seed dữ liệu mẫu (cần ChromaDB đang chạy):
-
-```powershell
-# Terminal 1: Đảm bảo backend đang chạy
-$env:PYTHONPATH="d:\Graduation_Thesis"
-
-# Seed sự kiện
-python -m server.services.event_ingest
-
-# Seed học bổng  
-python -m server.services.scholarship_ingest
-
-# Deep crawl quy chế (lần đầu)
-curl -X POST http://localhost:8000/api/v1/agents/regulation/admin/deep-crawl-regulations \
-  -H "Content-Type: application/json" \
-  -d '{"dry_run": false, "max_articles": 30}'
-
-# Kiểm tra collections đã có dữ liệu
-curl http://localhost:8000/api/v1/pipeline/collections
-```
-
-### Bước 4: Test Data Pipeline mới (Preview trước khi Commit)
-
-Upload file PDF qua endpoint mới:
+#### C. Test Data Pipeline Endpoint (Preview/Commit)
+Upload file PDF kiểm thử:
 ```bash
 # Preview (chưa lưu)
 curl -X POST http://localhost:8000/api/v1/pipeline/preview \
@@ -530,22 +572,10 @@ curl -X POST http://localhost:8000/api/v1/pipeline/preview \
   -F "collection=hvnh_knowledge_base" \
   -F "doc_type=quy_che"
 
-# Kết quả trả về pipeline_id + chunks preview
 # Nếu OK → commit:
 curl -X POST http://localhost:8000/api/v1/pipeline/commit \
   -F "pipeline_id=abc123def456"
 ```
-
-### Bước 5: Tối ưu từng Agent
-
-| Ưu tiên | Agent | Việc cần làm |
-|---------|-------|-------------|
-| 🔴 Cao | **Regulation** | Deep crawl tất cả trang quy chế, thông báo HVNH |
-| 🔴 Cao | **Event** | Chạy seed + kết nối Admin CRUD |
-| 🟡 Trung bình | **Scholarship** | Chạy seed + test form đăng ký |
-| 🟡 Trung bình | **Job** | Test luồng Firecrawl scrape qua n8n |
-| 🟢 Thấp | **Research** | Test document_processor với tài liệu thật |
-| 🟢 Thấp | **IT Study** | Upload giáo trình CNTT vào `it_knowledge_base` |
 
 ---
 

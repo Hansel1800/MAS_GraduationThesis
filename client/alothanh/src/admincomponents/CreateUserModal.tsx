@@ -18,6 +18,47 @@ const MAJOR_OPTIONS = [
   "HTTTQL","ANTT","MHDL","KTOANTHD","KTDT","TTTC","QLTC","ECOM",
 ];
 
+const Field = ({
+  label, name, type = "text", placeholder, required = false,
+  value, error, onChange, showPassword, onTogglePassword
+}: {
+  label: string; name: keyof CreateUserPayload; type?: string; placeholder?: string; required?: boolean;
+  value: string; error?: string; onChange: (val: string) => void;
+  showPassword?: boolean; onTogglePassword?: () => void;
+}) => (
+  <div>
+    <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
+      {label}{required && <span className="text-red-500 ml-1">*</span>}
+    </label>
+    <div className="relative">
+      <input
+        type={name === "password" ? (showPassword ? "text" : "password") : type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3 py-2.5 text-sm rounded-xl outline-none transition-all"
+        style={{
+          border: `1.5px solid ${error ? "#fca5a5" : "#e2e8f0"}`,
+          color: "#334155",
+          background: error ? "#fff1f2" : "#fff",
+        }}
+        onFocus={(e) => { if (!error) e.target.style.borderColor = "#0891b2"; }}
+        onBlur={(e) => { if (!error) e.target.style.borderColor = "#e2e8f0"; }}
+      />
+      {name === "password" && onTogglePassword && (
+        <button
+          type="button"
+          onClick={onTogglePassword}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        >
+          <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="text-sm" />
+        </button>
+      )}
+    </div>
+    {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+  </div>
+);
+
 const CreateUserModal: React.FC<Props> = ({ onClose, onSave }) => {
   const [form, setForm] = useState<CreateUserPayload>({
     email: "",
@@ -47,44 +88,7 @@ const CreateUserModal: React.FC<Props> = ({ onClose, onSave }) => {
     if (validate()) onSave(form);
   };
 
-  const Field = ({
-    label, name, type = "text", placeholder, required = false
-  }: { label: string; name: keyof CreateUserPayload; type?: string; placeholder?: string; required?: boolean }) => (
-    <div>
-      <label className="block text-xs font-semibold text-slate-500 mb-1.5 uppercase tracking-wide">
-        {label}{required && <span className="text-red-500 ml-1">*</span>}
-      </label>
-      <div className="relative">
-        <input
-          type={name === "password" ? (showPassword ? "text" : "password") : type}
-          value={(form[name] as string) || ""}
-          placeholder={placeholder}
-          onChange={(e) => {
-            setForm((f) => ({ ...f, [name]: e.target.value }));
-            if (errors[name]) setErrors((er) => ({ ...er, [name]: undefined }));
-          }}
-          className="w-full px-3 py-2.5 text-sm rounded-xl outline-none transition-all"
-          style={{
-            border: `1.5px solid ${errors[name] ? "#fca5a5" : "#e2e8f0"}`,
-            color: "#334155",
-            background: errors[name] ? "#fff1f2" : "#fff",
-          }}
-          onFocus={(e) => { if (!errors[name]) e.target.style.borderColor = "#0891b2"; }}
-          onBlur={(e) => { if (!errors[name]) e.target.style.borderColor = "#e2e8f0"; }}
-        />
-        {name === "password" && (
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-          >
-            <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} className="text-sm" />
-          </button>
-        )}
-      </div>
-      {errors[name] && <p className="text-red-500 text-xs mt-1">{errors[name]}</p>}
-    </div>
-  );
+
 
   return (
     <>
@@ -124,12 +128,33 @@ const CreateUserModal: React.FC<Props> = ({ onClose, onSave }) => {
         <div className="overflow-y-auto flex-1 px-6 py-5">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <Field label="Họ và tên" name="full_name" required placeholder="VD: Nguyễn Văn An" />
+              <Field 
+                label="Họ và tên" name="full_name" required placeholder="VD: Nguyễn Văn An" 
+                value={form.full_name || ""} error={errors.full_name} 
+                onChange={(v) => { setForm(f => ({...f, full_name: v})); if(errors.full_name) setErrors(e => ({...e, full_name: undefined})); }} 
+              />
             </div>
-            <Field label="Email" name="email" type="email" required placeholder="sv@hvnh.edu.vn" />
-            <Field label="Mật khẩu" name="password" required placeholder="Tối thiểu 8 ký tự" />
-            <Field label="Mã SV / NV" name="student_id" placeholder="VD: 22A4050001" />
-            <Field label="Số điện thoại" name="phone" type="tel" placeholder="0912 xxx xxx" />
+            <Field 
+              label="Email" name="email" type="email" required placeholder="sv@hvnh.edu.vn" 
+              value={form.email || ""} error={errors.email} 
+              onChange={(v) => { setForm(f => ({...f, email: v})); if(errors.email) setErrors(e => ({...e, email: undefined})); }} 
+            />
+            <Field 
+              label="Mật khẩu" name="password" required placeholder="Tối thiểu 8 ký tự" 
+              value={form.password || ""} error={errors.password} 
+              onChange={(v) => { setForm(f => ({...f, password: v})); if(errors.password) setErrors(e => ({...e, password: undefined})); }} 
+              showPassword={showPassword} onTogglePassword={() => setShowPassword(v => !v)}
+            />
+            <Field 
+              label="Mã SV / NV" name="student_id" placeholder="VD: 22A4050001" 
+              value={form.student_id || ""} error={errors.student_id} 
+              onChange={(v) => { setForm(f => ({...f, student_id: v})); if(errors.student_id) setErrors(e => ({...e, student_id: undefined})); }} 
+            />
+            <Field 
+              label="Số điện thoại" name="phone" type="tel" placeholder="0912 xxx xxx" 
+              value={form.phone || ""} error={errors.phone} 
+              onChange={(v) => { setForm(f => ({...f, phone: v})); if(errors.phone) setErrors(e => ({...e, phone: undefined})); }} 
+            />
 
             {/* Role */}
             <div>

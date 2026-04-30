@@ -31,46 +31,54 @@ const getBotGreeting = (agent: string) => {
   const base = "Xin chào! Tôi là trợ lý AI của Học viện Ngân hàng.\n\n";
   switch (agent) {
     case "tuyendung":
-      return base + "Tôi là chuyên gia **Tư vấn Tuyển dụng & Việc làm**. Tôi có thể giúp bạn:\n" +
-        "- Tìm kiếm việc làm, thực tập phù hợp.\n" +
-        "- Đánh giá độ phù hợp của CV với một Job Description (JD).\n" +
-        "- Giải đáp các thắc mắc về kỹ năng nghề nghiệp.\n\n" +
-        "Bạn có muốn đánh giá CV hoặc tìm việc ngay không?";
+      return base + "Tôi là chuyên gia **Tư vấn Tuyển dụng & Việc làm**. Sẵn sàng đồng hành cùng bạn trên con đường phát triển sự nghiệp!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- ✨ Tìm kiếm các cơ hội việc làm và thực tập mới nhất tại các ngân hàng.\n" +
+        "- ✨ Chấm điểm và nhận xét CV của bạn dựa trên yêu cầu thực tế (JD).\n" +
+        "- ✨ Tư vấn lộ trình thăng tiến và kỹ năng phỏng vấn chuyên nghiệp.\n\n" +
+        "Bạn muốn tôi phân tích CV hay tìm việc giúp bạn ngay hôm nay?";
     case "nghiencuu":
-      return base + "Tôi là chuyên gia **Hỗ trợ Nghiên cứu Khoa học**. Tôi có thể giúp bạn:\n" +
-        "- Tìm kiếm các bài báo, bài viết và tài liệu nghiên cứu liên quan.\n" +
-        "- Tóm tắt các văn bản nghiên cứu dài.\n" +
-        "- Đề xuất dàn ý cho bài tiểu luận, NCKH.\n\n" +
-        "Hôm nay bạn đang nghiên cứu về chủ đề gì?";
+      return base + "Tôi là chuyên gia **Hỗ trợ Nghiên cứu Khoa học**. Rất vui được đồng hành cùng bạn khám phá tri thức!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 📖 Tra cứu nhanh các quy định, biểu mẫu và tạp chí khoa học của HVNH.\n" +
+        "- 📖 Hướng dẫn cách thức trình bày và viết một đề cương NCKH đạt chuẩn.\n" +
+        "- 📖 Tóm tắt các văn bản nghiên cứu dài một cách dễ hiểu nhất.\n\n" +
+        "Bạn đang cần tìm tài liệu gì hay muốn tôi hướng dẫn cách làm NCKH?";
     case "hocbong":
-      return base + "Tôi là chuyên gia **Tư vấn Học bổng**. Tôi có thể giúp bạn:\n" +
-        "- Tra cứu các loại học bổng sinh viên hiện có tại HVNH.\n" +
-        "- Hướng dẫn thủ tục, điều kiện xin học bổng.\n" +
-        "- Giải đáp các thắc mắc về tiêu chí đăng ký.\n\n" +
-        "Bạn muốn tìm hiểu thông tin học bổng nào?";
+      return base + "Tôi là chuyên gia **Tư vấn Học bổng sinh viên**. Chào mừng bạn!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 🎓 Cập nhật các thông tin học bổng Khuyến khích học tập và học bổng tài trợ mới nhất.\n" +
+        "- 🎓 Giải đáp chi tiết về điều kiện, tiêu chí và thủ tục nộp hồ sơ.\n" +
+        "- 🎓 Hướng dẫn sinh viên có hoàn cảnh khó khăn tiếp cận các nguồn hỗ trợ.\n\n" +
+        "Bạn đang quan tâm đến loại học bổng nào?";
     case "sukien":
-      return base + "Tôi là chuyên gia **Thông tin Sự kiện**. Tôi có thể giúp bạn:\n" +
-        "- Tra cứu lịch trình các sự kiện, đại hội, hội thảo sắp tới tại trường.\n" +
-        "- Cung cấp thông tin chi tiết về thời gian, địa điểm, nội dung sự kiện.\n\n" +
-        "Bạn quan tâm đến sự kiện nào?";
+      return base + "Tôi là chuyên gia **Thông tin Sự kiện & Hội thảo**. Rất vui được gặp bạn!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 🎉 Cập nhật lịch trình các hội thảo, cuộc thi và tọa đàm sắp diễn ra tại trường.\n" +
+        "- 🎉 Cung cấp thông tin chi tiết để bạn đăng ký tham gia các hoạt động ngoại khóa.\n" +
+        "- 🎉 Theo dõi các phong trào Đoàn - Hội và các CLB sinh viên.\n\n" +
+        "Bạn muốn tìm sự kiện nào để tham gia trong tuần này?";
     case "it_study":
-      return base + "Tôi là **IT Study Mentor**. Tôi có thể giúp bạn:\n" +
-        "- Giải đáp các kiến thức chuyên môn CNTT.\n" +
-        "- Giải thích code, thuật toán và cấu trúc dữ liệu.\n" +
-        "- Tìm kiếm tài liệu, giáo trình trong kho học tập của bạn.\n\n" +
-        "Bạn muốn thảo luận về môn học hay đoạn code nào hôm nay?";
+      return base + "Tôi là **IT Study Mentor**, người bạn đồng hành của sinh viên Khoa CNTT!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 💻 Giải thích cặn kẽ các thuật toán, cấu trúc dữ liệu và kiến thức lập trình.\n" +
+        "- 💻 Hỗ trợ tìm lỗi (debug) và tối ưu hóa các đoạn code phức tạp.\n" +
+        "- 💻 Hướng dẫn triển khai dự án thực tế (React, FastAPI, Database...).\n\n" +
+        "Hôm nay bạn đang gặp khó khăn ở môn học hay đoạn code nào? Hãy gửi cho tôi nhé!";
     case "plagiarism":
-      return base + "Tôi là chuyên gia **Kiểm soát Đạo văn**. Tôi có thể giúp bạn:\n" +
-        "- Kiểm tra tỷ lệ trùng lặp của văn bản/đồ án.\n" +
-        "- Chỉ ra các nguồn sao chép và đoạn văn cụ thể.\n" +
-        "- Xuất báo cáo đánh giá chi tiết theo bảng biểu.\n\n" +
-        "Vui lòng gửi đoạn văn hoặc upload file để bắt đầu kiểm tra.";
+      return base + "Tôi là chuyên gia **Kiểm soát Đạo văn & Trích dẫn**. Sẵn sàng hỗ trợ bạn hoàn thiện đồ án!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 🔍 Quét và kiểm tra tỷ lệ trùng lặp của văn bản hoặc mã nguồn.\n" +
+        "- 🔍 Chỉ ra chính xác các nguồn đã bị sao chép.\n" +
+        "- 🔍 Hướng dẫn cách viết lại câu (paraphrase) và trích dẫn chuẩn APA.\n\n" +
+        "Vui lòng gửi cho tôi đoạn văn hoặc upload file tài liệu bạn cần kiểm tra.";
     case "quydinh":
-      return base + "Tôi là chuyên gia **Quy định & Quy chế HVNH**. Tôi có thể giúp bạn:\n" +
-        "- Tra cứu quy chế đào tạo, điểm rèn luyện, chuẩn đầu ra.\n" +
-        "- Giải đáp thủ tục hành chính, quy trình xin xác nhận.\n" +
-        "- Hướng dẫn các quy định thi cử, học phí, chính sách.\n\n" +
-        "Bạn muốn tra cứu quy định nào?";
+      return base + "Tôi là chuyên gia **Quy định & Quy chế HVNH**. Rất vui được hỗ trợ bạn!\n\n" +
+        "Tôi có thể hỗ trợ bạn:\n" +
+        "- 📜 Giải đáp mọi thắc mắc về quy chế đào tạo, điểm rèn luyện, chuẩn đầu ra.\n" +
+        "- 📜 Hướng dẫn chi tiết thủ tục hành chính, xin cấp giấy xác nhận.\n" +
+        "- 📜 Cập nhật các quy định mới nhất về học phí, thi cử và xét tốt nghiệp.\n\n" +
+        "Bạn đang vướng mắc ở quy trình thủ tục nào?";
     case "chatbot":
     default:
       return "👋 Xin chào! Tôi là **BAV Assistant** — trợ lý AI trung tâm của Học viện Ngân hàng.\n\n" +
@@ -95,6 +103,7 @@ const AGENT_LABELS: { [key: string]: string } = {
 };
 
 const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, onSelectAgent }) => {
+  const userId = localStorage.getItem("auth_user_id") || undefined;
   const [allMessages, setAllMessages] = useState<{ [sid: string]: Message[] }>({});
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -263,8 +272,8 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
       if (onUpdateTitle) onUpdateTitle(topic);
 
       import("../apis/chatApi").then(api => {
-        // 1. Create conversation in DB with the frontend sessionId (UUID)
-        api.createConversation(agent, topic, sessionId).then((conv) => {
+        // 1. Create conversation in DB with the frontend sessionId (UUID) + user_id
+        api.createConversation(agent, topic, sessionId, userId).then((conv) => {
           if (conv && conv.id) {
             // Success creating conv, now save the user message
             api.saveChatMessage(conv.id, "user", userMsg.text).catch(err => console.error("DB User Msg save failed:", err));
@@ -277,6 +286,8 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
         api.saveChatMessage(sessionId, "user", userMsg.text).catch(err => console.error("DB User Message save failed:", err));
       });
     }
+
+    const streamStartTime = Date.now(); // đo latency
 
     await streamUserMessage(
       agent,
@@ -347,11 +358,19 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
               }
             }
 
-            // Save final bot response to DB for persistence including tool calls and context
+            // Save final bot response to DB with latency & token metrics
             import("../apis/chatApi").then(api => {
-              api.saveChatMessage(sessionId, "bot", last.text, toolCalls, sources)
-                .catch(err => console.error("DB Bot save failed:", err));
+              const latencyMs = Date.now() - streamStartTime;
+              // ước lượng token: GPT-4o-mini ≈ 1 token / 4 ky tự (tiếng Anh) hoặc / 2 ky tự (tiếng Việt)
+              const textLen = (userMsg.text + last.text).length;
+              const estimatedTokens = Math.ceil(textLen / 3);
+              api.saveChatMessage(
+                sessionId, "assistant", last.text,
+                toolCalls, sources,
+                estimatedTokens, latencyMs, "gpt-4o-mini"
+              ).catch(err => console.error("DB Bot save failed:", err));
             });
+
           }
           return { ...prev, [sessionId]: msgs };
         });

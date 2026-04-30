@@ -5,58 +5,52 @@ Suggested Questions Data — Bộ câu hỏi gợi ý dựa trên dữ liệu th
 
 SUGGESTED_QUESTIONS = {
     "quydinh": [
-        "Chuẩn đầu ra ngoại ngữ và CNTT của Học viện Ngân hàng như thế nào?",
-        "Danh sách các khoa và phòng ban chức năng của trường?",
-        "Quy chế đào tạo đại học chính quy thiết kế như thế nào?",
-        "Thủ tục đăng ký xét tốt nghiệp đợt sắp tới?"
+        "Trình bày chi tiết Quy chế đào tạo đại học chính quy của Học viện Ngân hàng?",
+        "Xin cho biết các quy định về việc xét điểm rèn luyện đối với sinh viên?",
+        "Tóm tắt thủ tục và điều kiện đăng ký thi lại, học lại các học phần?",
+        "Lịch trình và quy định xin cấp các loại giấy xác nhận sinh viên?"
     ],
     "hocbong": [
-        "Điều kiện xét học bổng khuyến khích học tập hệ chuẩn?",
-        "Học bổng tài năng cần những tiêu chí gì?",
-        "Thủ tục nộp hồ sơ xin học bổng Thống đốc NHNN?",
-        "Có những loại học bổng nào dành riêng cho sinh viên hoàn cảnh khó khăn?"
-    ],
-    "tuvan": [
-        "Ngành Ngân hàng số (BANK03) ra trường sẽ làm gì?",
-        "So sánh ngành Tài chính (FIN02) và Công nghệ tài chính (FIN03)?",
-        "Cơ hội việc làm của ngành Luật kinh tế (LAW01) tại ngân hàng?",
-        "Tổ hợp xét tuyển ngành Khoa học dữ liệu (DS01) gồm những môn nào?"
+        "Nêu cụ thể điều kiện và quy trình xét học bổng Khuyến khích học tập?",
+        "Học viện Ngân hàng hiện đang có những chương trình Học bổng tài trợ nào từ các Ngân hàng?",
+        "Sinh viên năm nhất làm thế nào để tiếp cận các loại học bổng của Thống đốc NHNN?",
+        "Có những loại học bổng nào hỗ trợ cho sinh viên có hoàn cảnh đặc biệt khó khăn?"
     ],
     "nghiencuu": [
-        "Quy định cộng điểm khuyến khích cho sinh viên có công trình NCKH?",
-        "Hướng dẫn viết đề cương nghiên cứu khoa học cho sinh viên?",
-        "So sánh 2 bài báo khoa học về lĩnh vực Fintech có gì khác biệt?",
-        "Tóm tắt các văn bản quy định về quản lý đào tạo NCKH?"
+        "Những định hướng chuyên môn và chủ đề Nghiên cứu khoa học sinh viên năm nay là gì?",
+        "Nêu các biểu mẫu và quy định trình bày một bài báo cáo NCKH chuẩn?",
+        "Quy chế khen thưởng và cộng điểm cho sinh viên đạt giải NCKH các cấp?",
+        "Tôi muốn tìm hiểu các bài báo nổi bật trên Tạp chí Khoa học & Đào tạo Ngân hàng."
     ],
     "tuyendung": [
-        "Tìm các công việc thực tập ngân hàng cho sinh viên năm cuối.",
-        "Đánh giá CV của tôi có phù hợp với vị trí Phân tích tài chính không?",
-        "Lộ trình nghề nghiệp cho sinh viên ngành Công nghệ thông tin (IT01)?",
-        "Kỹ năng cần thiết để làm việc tại các công ty Fintech?"
+        "Phân tích JD và hướng dẫn tôi ứng tuyển vị trí Thực tập sinh Ngân hàng Thương mại.",
+        "Những kỹ năng nào đang được các công ty Fintech yêu cầu cao ở sinh viên IT?",
+        "Dựa vào JD của vị trí Chuyên viên Phân tích Dữ liệu, đánh giá giúp tôi những điểm còn thiếu.",
+        "Tìm hiểu các cơ hội việc làm bán thời gian đang được đăng trên cổng thông tin sinh viên."
     ],
     "sukien": [
-        "Có sự kiện hội thảo nào sắp diễn ra tại HVNH không?",
-        "Cuộc thi nào đang mở đăng ký và có điểm rèn luyện cao?",
-        "Tôi muốn đăng ký tham gia rèn luyện kỹ năng mềm.",
-        "Tìm các sự kiện dành riêng cho CLB sinh viên."
+        "Tóm tắt các sự kiện, hội thảo và tọa đàm sắp diễn ra tại Học viện Ngân hàng.",
+        "Thông tin chi tiết về các cuộc thi học thuật dành cho sinh viên kinh tế và CNTT?",
+        "Hướng dẫn cách đăng ký tham gia các chương trình ngoại khóa và tọa đàm nghề nghiệp.",
+        "Có những hoạt động Đoàn - Hội nào đáng chú ý trong tháng này không?"
     ],
     "it_study": [
-        "Giải thích cho tôi thuật toán Deep First Search là gì?",
-        "Sửa lỗi 'React hooks must be called exactly in the same order' giúp tôi.",
-        "Sự khác nhau giữa ArrayList và LinkedList trong Java?",
-        "Giải thích đoạn code đệ quy sau đây."
+        "Giải thích chi tiết thuật toán Dijkstra và ứng dụng của nó bằng mã nguồn Python.",
+        "Hướng dẫn tôi cách deploy một ứng dụng ReactJS và FastAPI lên server.",
+        "Phân tích lỗi 'CORS error' thường gặp khi kết nối Frontend với Backend và cách xử lý.",
+        "Cấu trúc dữ liệu nào phù hợp nhất để xây dựng hệ thống gợi ý sản phẩm (Recommendation System)?"
     ],
     "plagiarism": [
-        "Kiểm tra đoạn văn này xem trùng lặp bao nhiêu phần trăm.",
-        "Phân tích đạo văn đoạn mã code này so với đồ án tham khảo.",
-        "Tôi muốn xem nguồn sao chép của đoạn văn bản này.",
-        "Cho tôi biết lời khuyên để trích dẫn nguồn đúng chuẩn APA."
+        "Kiểm tra đoạn văn này xem trùng lặp bao nhiêu phần trăm so với kho lưu trữ đồ án.",
+        "Phân tích mức độ đạo văn đoạn code này so với các mã nguồn mở có sẵn.",
+        "Gợi ý cho tôi cách diễn đạt lại (paraphrase) đoạn văn sau để giảm tỷ lệ trùng lặp.",
+        "Cho tôi biết lời khuyên để trích dẫn nguồn đúng chuẩn APA trong luận văn."
     ],
     "chatbot": [
-        "Học viện Ngân hàng có bao nhiêu ngành đào tạo?",
-        "Làm thế nào để tra cứu lịch trình các sự kiện sắp tới?",
-        "Thông tin liên hệ các phòng ban chức năng của nhà trường?",
-        "Quy trình xin cấp bảng điểm và giấy xác nhận sinh viên?"
+        "Học viện Ngân hàng có bao nhiêu ngành đào tạo và chuẩn đầu ra như thế nào?",
+        "Làm thế nào để tra cứu lịch trình các sự kiện, tọa đàm sắp tới?",
+        "Thông tin liên hệ các khoa và phòng ban chức năng của nhà trường?",
+        "Tôi muốn biết thêm về các chính sách học bổng và hỗ trợ sinh viên."
     ]
 }
 

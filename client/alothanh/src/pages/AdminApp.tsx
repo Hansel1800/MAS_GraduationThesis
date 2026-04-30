@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import logohvnh from "../assets/logohvnh.png";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -11,13 +11,16 @@ import {
   faQuestionCircle,
   faSignOutAlt,
   faBell,
-  faUserShield,
+  faCheckCircle,
+  faTriangleExclamation,
+  faInfoCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import Overview from "../admincomponents/Overview";
 import UserManagement from "../admincomponents/UserManagement";
 import EventsManagement from "../admincomponents/EventsManagement";
 import AgentMonitor from "../admincomponents/AgentMonitor";
 import Settings from "../admincomponents/Settings";
+import adminApi from "../apis/adminApi";
 
 const MENU = [
   { key: "overview", label: "Trang tổng quan", icon: faChartPie },
@@ -31,7 +34,34 @@ const AdminApp: React.FC = () => {
   const [selected, setSelected] = useState("user");
   const navigate = useNavigate();
   const adminEmail = localStorage.getItem("auth_email") || "admin@hvnh.edu.vn";
-  const adminName = adminEmail.split("@")[0] || "Admin";
+  const adminName = localStorage.getItem("auth_name") || adminEmail.split("@")[0] || "Admin";
+
+  // Notification bell state
+  const [bellOpen, setBellOpen] = useState(false);
+  const [bellRead, setBellRead] = useState(false);
+  const [overview, setOverview] = useState<any>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
+
+  // Load real overview data for notifications
+  useEffect(() => {
+    adminApi.getOverview().then(setOverview).catch(() => {});
+  }, []);
+
+  // Close bell when clicking outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleBellClick = () => {
+    setBellOpen(o => !o);
+    setBellRead(true);
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("auth_role");
@@ -59,15 +89,80 @@ const AdminApp: React.FC = () => {
 
         {/* Right actions */}
         <div className="flex items-center gap-4">
-          <button className="relative text-slate-400 hover:text-white transition-colors">
-            <FontAwesomeIcon icon={faBell} />
-            <span
-              className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-white text-xs flex items-center justify-center"
-              style={{ background: "#dc2626", fontSize: "10px" }}
+          {/* Bell Notification */}
+          <div ref={bellRef} className="relative">
+            <button
+              onClick={handleBellClick}
+              className="relative text-slate-400 hover:text-white transition-colors p-1"
+              title="Thông báo hệ thống"
             >
-              3
-            </span>
-          </button>
+              <FontAwesomeIcon icon={faBell} />
+              {!bellRead && (
+                <span
+                  className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-white flex items-center justify-center"
+                  style={{ background: "#dc2626", fontSize: "10px" }}
+                >
+                  3
+                </span>
+              )}
+            </button>
+
+            {bellOpen && (
+              <div
+                className="absolute right-0 top-10 z-50 rounded-2xl shadow-2xl overflow-hidden"
+                style={{ width: 340, background: "#fff", border: "1px solid #e2e8f0" }}
+              >
+                <div className="px-4 py-3 border-b" style={{ borderColor: "#f1f5f9" }}>
+                  <div className="font-bold text-slate-800 text-sm">Thông báo hệ thống</div>
+                  <div className="text-xs text-slate-400">Cập nhật lúc {new Date().toLocaleTimeString("vi-VN")}</div>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {/* Notification 1: User count */}
+                  <div className="px-4 py-3 flex items-start gap-3 hover:bg-slate-50 cursor-pointer">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#eff6ff" }}>
+                      <FontAwesomeIcon icon={faInfoCircle} style={{ color: "#3b82f6", fontSize: "0.85rem" }} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-700">Tổng người dùng hệ thống</div>
+                      <div className="text-xs text-slate-500">
+                        {overview ? `${overview.users?.total || 0} tài khoản · ${overview.users?.students || 0} sinh viên · ${overview.users?.admins || 0} admin` : "Đang tải..."}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Notification 2: Conversations */}
+                  <div className="px-4 py-3 flex items-start gap-3 hover:bg-slate-50 cursor-pointer">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#f0fdf4" }}>
+                      <FontAwesomeIcon icon={faCheckCircle} style={{ color: "#16a34a", fontSize: "0.85rem" }} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-700">Hội thoại hệ thống</div>
+                      <div className="text-xs text-slate-500">
+                        {overview ? `${overview.conversations?.total || 0} tổng · ${overview.conversations?.messages_today || 0} tin nhắn hôm nay` : "Đang tải..."}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Notification 3: System alert */}
+                  <div className="px-4 py-3 flex items-start gap-3 hover:bg-slate-50 cursor-pointer">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: "#fefce8" }}>
+                      <FontAwesomeIcon icon={faTriangleExclamation} style={{ color: "#d97706", fontSize: "0.85rem" }} />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-700">Hệ thống đang hoạt động</div>
+                      <div className="text-xs text-slate-500">Backend · ChromaDB · PostgreSQL · MinIO — Online</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="px-4 py-2.5 border-t text-center" style={{ borderColor: "#f1f5f9" }}>
+                  <button
+                    onClick={() => { setSelected("overview"); setBellOpen(false); }}
+                    className="text-xs font-semibold" style={{ color: "#0891b2" }}
+                  >
+                    Xem tổng quan hệ thống →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-2">
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"

@@ -41,7 +41,11 @@ const Login: React.FC = () => {
 
             const data = await res.json();
 
-            // Lưu token + thông tin user vào localStorage
+            // NOTE: Không xóa bav_chat_messages khi đổi user
+            // → Tiện demo: Admin đăng nhập vẫn thấy được chat của sinh viên trên cùng browser
+            // (Production thật sẽ bật lại xóa để bảo mật riêng tư)
+
+            // Lưu token + thông tin user mới vào localStorage
             localStorage.setItem("auth_token", data.access_token);
             localStorage.setItem("auth_role", data.role);
             localStorage.setItem("auth_email", data.email);

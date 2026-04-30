@@ -157,10 +157,15 @@ def get_pipeline_health(db: Session = Depends(get_db)):
     # 3. ChromaDB
     try:
         from server.services.embedding_engine import get_chroma_client
+        from server.services.data_pipeline import COLLECTION_REGISTRY
         client = get_chroma_client()
-        collections = client.list_collections()
-        for col in collections:
-            result["chromadb"][col.name] = col.count()
+        for col_name in COLLECTION_REGISTRY.keys():
+            try:
+                col = client.get_collection(col_name)
+                result["chromadb"][col_name] = col.count()
+            except Exception:
+                # Collection might not exist yet, default to 0
+                result["chromadb"][col_name] = 0
     except Exception as e:
         result["chromadb"] = {"error": str(e)}
 

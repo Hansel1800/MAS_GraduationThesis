@@ -150,16 +150,28 @@ export async function updateConversationTitle(id: string, title: string) {
   return res.ok ? await res.json() : null;
 }
 
-export async function saveChatMessage(conversationId: string, role: string, content: string, toolCalls?: any[], context?: any[]) {
+export async function saveChatMessage(
+  conversationId: string,
+  role: string,
+  content: string,
+  toolCalls?: any[],
+  context?: any[],
+  tokensUsed?: number,
+  latencyMs?: number,
+  modelUsed?: string
+) {
   const res = await fetch(`${BASE_URL}/chats/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ 
-      conversation_id: conversationId, 
-      role, 
+    body: JSON.stringify({
+      conversation_id: conversationId,
+      role,
       content,
       tool_calls: toolCalls,
-      retrieved_context: context
+      retrieved_context: context,
+      tokens_used: tokensUsed,
+      latency_ms: latencyMs,
+      model_used: modelUsed,
     })
   });
   return res.ok ? await res.json() : null;

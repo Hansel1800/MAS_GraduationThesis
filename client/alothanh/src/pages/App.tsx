@@ -29,8 +29,9 @@ const AGENT_MAP: Record<string, { label: string; icon: string }> = {
 };
 
 const App: React.FC = () => {
-  const userId = localStorage.getItem("auth_user_id") || "anonymous";
-  const sessionStorageKey = `bav_chat_sessions_${userId}`;
+  const userIdStr = localStorage.getItem("auth_user_id");
+  const userId = userIdStr && userIdStr !== "anonymous" ? userIdStr : undefined;
+  const sessionStorageKey = `bav_chat_sessions_${userId || "anonymous"}`;
 
   const initialState = React.useMemo(() => {
     const saved = localStorage.getItem(sessionStorageKey);

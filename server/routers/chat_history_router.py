@@ -20,6 +20,10 @@ class MessageBase(BaseModel):
     content: str
     tool_calls: Optional[list] = None
     retrieved_context: Optional[list] = None
+    # LLM metadata — để Agent Monitor tính được token và chi phí thật
+    tokens_used: Optional[int] = None
+    latency_ms: Optional[int] = None
+    model_used: Optional[str] = None
 
 class MessageCreate(MessageBase):
     conversation_id: UUID
@@ -83,7 +87,18 @@ def create_conversation(payload: ConversationCreate, db: Session = Depends(get_d
         # If agent doesn't exist, create it or handle error
         # For now, let's assume agents exist in the seeds, or create a dummy one
         logger.warning(f"Agent with code {payload.agent_code} not found. Creating placeholder.")
-        agent = Agent(agent_code=payload.agent_code, name=payload.agent_code, system_prompt="Placeholder")
+        
+        nice_names = {
+            "nghiencuu": "Nghiên cứu khoa học",
+            "quydinh": "Quy chế & Quy định",
+            "sukien": "Sự kiện & Hội thảo",
+            "hocbong": "Học bổng sinh viên",
+            "tuyendung": "Hỗ trợ Tuyển dụng",
+            "it_study": "Hỗ trợ học tập CNTT"
+        }
+        display_name = nice_names.get(payload.agent_code, payload.agent_code)
+        
+        agent = Agent(agent_code=payload.agent_code, name=display_name, system_prompt="Placeholder")
         db.add(agent)
         db.commit()
         db.refresh(agent)
@@ -98,8 +113,6 @@ def create_conversation(payload: ConversationCreate, db: Session = Depends(get_d
     db.add(new_conv)
     db.commit()
     db.refresh(new_conv)
-    # Inject agent_code for response
-    new_conv.agent_code = payload.agent_code
     return new_conv
 
 @router.patch("/{conversation_id}", response_model=ConversationResponse)
@@ -115,20 +128,29 @@ def update_conversation(conversation_id: UUID, title: str, db: Session = Depends
 
 @router.post("/messages", response_model=MessageResponse)
 def add_message(payload: MessageCreate, db: Session = Depends(get_db)):
+    # Lấy agent_id tự động từ Conversation parent (không cần frontend truyền thêm)
+    agent_id = None
+    conv = db.query(Conversation).filter(Conversation.id == payload.conversation_id).first()
+    if conv:
+        agent_id = conv.agent_id
+
     new_msg = MessageModel(
         conversation_id=payload.conversation_id,
         role=payload.role,
         content=payload.content,
         tool_calls=payload.tool_calls,
-        retrieved_context=payload.retrieved_context
+        retrieved_context=payload.retrieved_context,
+        agent_id=agent_id,                     # ← gắn agent_id thất
+        tokens_used=payload.tokens_used,       # ← số token thực
+        latency_ms=payload.latency_ms,         # ← độ trễ thực
+        model_used=payload.model_used or "gpt-4o-mini",
     )
     db.add(new_msg)
-    
-    # Update conversation's updated_at/last_message_at
-    conv = db.query(Conversation).filter(Conversation.id == payload.conversation_id).first()
+
+    # Cập nhật conversation
     if conv:
         conv.last_message_at = datetime.now()
-    
+
     db.commit()
     db.refresh(new_msg)
     return new_msg

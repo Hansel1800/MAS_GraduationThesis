@@ -38,16 +38,18 @@ HTML_EXTS = re.compile(r"\.html?(\?.*)?$", re.IGNORECASE)
 # ── Mapping doc_type → ChromaDB collection riêng biệt ─────────────────────────
 # QUAN TRỌNG: Mỗi agent chỉ search trong collection của nó — phải đúng collection!
 DOC_TYPE_COLLECTION_MAP: dict[str, str] = {
-    "quy_che":               "BAV_Knowledge_Base",      # Regulation Agent
-    "thong_bao":             "BAV_Knowledge_Base",      # Regulation Agent (thông báo chung)
-    "dao_tao":               "BAV_Knowledge_Base",      # Regulation Agent
-    "thu_tuc":               "BAV_Knowledge_Base",      # Regulation Agent
-    "lich_hoc_thi":          "BAV_Knowledge_Base",      # Regulation Agent
-    "tuyen_sinh":            "BAV_Knowledge_Base",      # Regulation Agent
-    "doi_ngu_can_bo":        "BAV_Knowledge_Base",      # Regulation Agent
+    "quy_che":               "BAV_Regulations",         # Regulation Agent
+    "thong_bao":             "BAV_Regulations",         # Regulation Agent (thông báo chung)
+    "dao_tao":               "BAV_Knowledge_Base",      # General Agent
+    "thu_tuc":               "BAV_Knowledge_Base",      # General Agent
+    "lich_hoc_thi":          "BAV_Knowledge_Base",      # General Agent
+    "tuyen_sinh":            "BAV_Knowledge_Base",      # General Agent
+    "doi_ngu_can_bo":        "BAV_Knowledge_Base",      # General Agent
     "hoc_bong":              "BAV_Scholarships",        # Scholarship Agent
-    "nghien_cuu_khoa_hoc":   "BAV_Research_Papers",    # Research Agent
-    "nghien_cuu":            "BAV_Research_Papers",    # Research Agent (alias)
+    "nghien_cuu_khoa_hoc":   "BAV_Research_Papers",     # Research Agent
+    "nghien_cuu":            "BAV_Research_Papers",     # Research Agent
+    "event":                 "BAV_Events",              # Event Agent
+    "su_kien":               "BAV_Events",              # Event Agent
 }
 
 

@@ -40,24 +40,23 @@ def search_web(query: str, max_results: int = 5) -> str:
         
         client = TavilyClient(api_key=settings.TAVILY_API_KEY)
         
-        # Tìm kiếm với Tavily — focus vào nội dung học thuật
+        # Phân tích query để quyết định domain
+        is_research = any(kw in query.lower() for kw in ["paper", "nghiên cứu", "tạp chí", "khoa học", "journal", "bài báo"])
+        
+        domains = []
+        if is_research:
+            domains = [
+                "scholar.google.com", "researchgate.net", "sciencedirect.com",
+                "springer.com", "ieee.org", "arxiv.org", "jstor.org",
+                "emerald.com", "wiley.com", "tapchi.hvnh.edu.vn"
+            ]
+        
+        # Tìm kiếm với Tavily
         response = client.search(
             query=query,
             search_depth="advanced",
             max_results=max_results,
-            include_domains=[
-                "scholar.google.com",
-                "researchgate.net",
-                "sciencedirect.com",
-                "springer.com",
-                "ieee.org",
-                "arxiv.org",
-                "jstor.org",
-                "emerald.com",
-                "wiley.com",
-                "tapchi.hvnh.edu.vn",    # Tạp chí HVNH
-                "hvnh.edu.vn",           # Website HVNH
-            ],
+            include_domains=domains if domains else None,
         )
         
         results = response.get("results", [])

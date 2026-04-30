@@ -63,7 +63,21 @@ HVNH_CRAWL_URLS = [
         "crawl_interval_days": 30,
     },
     
-   
+    # ── Sự kiện & Hội thảo ───────────────────────────────────
+    {
+        "url": "https://hvnh.edu.vn/ttkt/vi/bantinhvnh",
+        "doc_type": "event",
+        "title": "Sự kiện Học viện Ngân hàng",
+        "priority": 1,
+        "crawl_interval_days": 1,
+    },
+    {
+        "url": "https://hvnh.edu.vn/ttkt/vi/thongtinhoatdong",
+        "doc_type": "event",
+        "title": "Hội thảo - Tọa đàm",
+        "priority": 2,
+        "crawl_interval_days": 7,
+    },
     # ── Học bổng ─────────────────────────────────────────────
     {
         "url": "https://hvnh.edu.vn/ctsv/vn/hocbong",
@@ -214,4 +228,6 @@ DOC_TYPE_TO_FILTER = {
     "thu_tuc":     {"doc_type": "thu_tuc"},
     "ren_luyen":   {"doc_type": "ren_luyen"},
     "nghien_cuu":  {"doc_type": "nghien_cuu"},
+    "event":       {"doc_type": "event"},
+    "su_kien":     {"doc_type": "event"},
 }

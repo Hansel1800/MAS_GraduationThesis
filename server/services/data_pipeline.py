@@ -280,7 +280,8 @@ def _log_to_db_and_minio(result: PipelineResult):
         from server.core.database import SessionLocal
         from server.models.documents import Document
 
-        bucket_name = result.collection_name.replace("_", "-")[:63] # MinIO bucket names standard
+        # Chuẩn hóa tên bucket (Bỏ tiền tố BAV_, chuyển thành chữ thường, thay _ bằng -)
+        bucket_name = result.collection_name.lower().replace("bav_", "").replace("_", "-")[:63]
         minio_client.create_bucket_if_not_exists(bucket_name, make_public=True)
 
         # Determinte file format
@@ -290,13 +291,20 @@ def _log_to_db_and_minio(result: PipelineResult):
         
         # Create safe filename from source
         safe_source = "".join([c if c.isalnum() else "_" for c in result.source])[:50]
-        filename = f"{result.pipeline_id}_{safe_source}.{file_ext}"
+        base_filename = f"{result.pipeline_id}_{safe_source}"
 
-        # Upload exact textual content to MinIO
+        # Upload exact textual content to MinIO (raw directory)
         minio_url = "unavailable"
         if result.raw_text:
-            file_bytes = result.raw_text.encode("utf-8")
-            minio_url = minio_client.upload_bytes(bucket_name, filename, file_bytes, content_type="text/plain")
+            raw_bytes = result.raw_text.encode("utf-8")
+            raw_path = f"raw/{base_filename}.{file_ext}"
+            minio_url = minio_client.upload_bytes(bucket_name, raw_path, raw_bytes, content_type="text/plain; charset=utf-8")
+
+        # Upload cleaned content to MinIO (processed directory)
+        if hasattr(result, "cleaned_text") and result.cleaned_text:
+            proc_bytes = result.cleaned_text.encode("utf-8")
+            proc_path = f"processed/{base_filename}.md"
+            minio_client.upload_bytes(bucket_name, proc_path, proc_bytes, content_type="text/markdown")
 
         # Save record to Postgres Document table
         with SessionLocal() as db:
@@ -306,7 +314,7 @@ def _log_to_db_and_minio(result: PipelineResult):
                 doc_type=result.doc_type,
                 source_url=result.source,
                 minio_path=minio_url,
-                raw_file_path=filename,
+                raw_file_path=f"raw/{base_filename}.{file_ext}",
                 chroma_collection=result.collection_name,
                 chunk_count=result.chunk_count,
                 processing_status="done"
@@ -314,7 +322,7 @@ def _log_to_db_and_minio(result: PipelineResult):
             db.add(doc)
             db.commit()
             
-        logger.info(f"[DB Pipeline] Successfully saved {filename} to PG DB and MinIO (url: {minio_url})")
+        logger.info(f"[DB Pipeline] Successfully saved {base_filename} to PG DB and MinIO (bucket: {bucket_name}, url: {minio_url})")
     except Exception as e:
         logger.error(f"[DB Pipeline] Error saving to Postgres DB/MinIO: {e}")
 

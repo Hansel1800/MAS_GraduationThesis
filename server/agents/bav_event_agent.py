@@ -13,6 +13,7 @@ from langchain_core.tools import tool
 from server.core.config import settings
 from server.core.logging_config import setup_logger
 from server.services.embedding_engine import advanced_rag_search
+from server.agents.tools.web_search import search_web
 
 logger = setup_logger("agent.bav_event")
 
@@ -27,15 +28,27 @@ def search_events(query: str) -> str:
     Dùng tool này để tra cứu thông tin: tên sự kiện, thời gian, địa điểm, mô tả, điểm rèn luyện.
     """
     logger.info(f"[Tool] search_events | query='{query}'")
+    # Thử không filter trước, nếu rống mới filter
     results = advanced_rag_search(
         settings.COLLECTION_EVENTS,
         query,
-        n_results=4,
-        candidate_pool=12,
-        where={"doc_type": "event"}
+        n_results=5,
+        candidate_pool=15,
     )
+    # Fallback: filter theo doc_type nếu có kết quả
     if not results:
-        return "Không tìm thấy sự kiện nào phù hợp trong hệ thống."
+        results = advanced_rag_search(
+            settings.COLLECTION_EVENTS,
+            query,
+            n_results=5,
+            candidate_pool=15,
+            where={"doc_type": "event"}
+        )
+    if not results:
+        return (
+            "Hiện tại hệ thống chưa có dữ liệu sự kiện nào được cập nhật.\n"
+            "Bạn có thể tra cứu trực tiếp tại website chính thức của Học viện Ngân hàng: https://hvnh.edu.vn"
+        )
 
     parts = []
     for i, r in enumerate(results):
@@ -84,7 +97,6 @@ def get_event_detail(event_id: str) -> str:
         event_id,
         n_results=1,
         candidate_pool=5,
-        where={"doc_type": "event"}
     )
     if not results:
         return f"Không tìm thấy sự kiện với ID '{event_id}'."
@@ -186,7 +198,7 @@ def set_event_reminder(event_id: str, event_name: str, event_date: str, days_bef
     )
 
 
-EVENT_TOOLS = [search_events, get_event_detail, register_for_event, set_event_reminder]
+EVENT_TOOLS = [search_events, get_event_detail, register_for_event, set_event_reminder, search_web]
 
 
 # =====================================================
@@ -207,13 +219,14 @@ NHIỆM VỤ:
 Hỗ trợ sinh viên tra cứu, tìm hiểu và đăng ký tham gia các sự kiện, hội thảo, cuộc thi học thuật và hoạt động ngoại khóa tại HVNH.
 
 HƯỚNG DẪN (Tuân thủ nghiêm):
-1. Khi sinh viên hỏi về sự kiện → GỌI `search_events` để tìm kiếm từ CSDL.
-2. Khi trình bày sự kiện có `Image URL` → BẮT BUỘC nhúng hình ảnh bằng Markdown: `![Tên sự kiện](URL)`.
-3. Trình bày thông tin sự kiện rõ ràng: tên, ngày, địa điểm, điểm rèn luyện, mô tả.
-4. Khi sinh viên muốn ĐĂNG KÝ tham gia → GỌI `register_for_event`. In chuỗi trả về y nguyên.
-5. Khi sinh viên muốn ĐẶT NHẮC NHỞ → GỌI `set_event_reminder`. In chuỗi trả về y nguyên.
-6. Chủ động GỢI Ý đăng ký nếu sự kiện có điểm rèn luyện cao hoặc gần ngày học.
-7. Luôn khuyến khích sinh viên tham gia các hoạt động phong trào để tích lũy điểm rèn luyện.
+1. Khi sinh viên hỏi về sự kiện → GỌI `search_events` để tìm kiếm từ CSDL nội bộ trước.
+2. NẾU KHÔNG CÓ TRONG CSDL (sự kiện bên ngoài HVNH, workshop, công nghệ, kinh tế ngoài trường) → GỌI tool `search_web` để tra cứu internet.
+3. Khi trình bày sự kiện có `Image URL` → BẮT BUỘC nhúng hình ảnh bằng Markdown: `![Tên sự kiện](URL)`.
+4. Trình bày thông tin sự kiện rõ ràng: tên, ngày, địa điểm, điểm rèn luyện, mô tả.
+5. Khi sinh viên muốn ĐĂNG KÝ tham gia → GỌI `register_for_event`. In chuỗi trả về y nguyên.
+6. Khi sinh viên muốn ĐẶT NHẮC NHỞ → GỌI `set_event_reminder`. In chuỗi trả về y nguyên.
+7. Chủ động GỢI Ý đăng ký nếu sự kiện có điểm rèn luyện cao hoặc gần ngày học.
+8. Luôn khuyến khích sinh viên tham gia các hoạt động phong trào để tích lũy điểm rèn luyện.
 
 ĐỊNH DẠNG PHẢN HỒI:
 - Dùng tiếng Việt chuẩn, thân thiện và cổ vũ.

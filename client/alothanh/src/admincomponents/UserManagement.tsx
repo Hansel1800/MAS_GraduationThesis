@@ -145,7 +145,8 @@ const UserManagement: React.FC = () => {
 
   const handleDeleteUser = async (user: User) => {
     try {
-      await adminApi.deleteUser(user.id);
+      // hard=true → xóa vĩnh viễn khỏi DB (không chỉ soft-delete)
+      await adminApi.deleteUser(user.id, true);
       addToast("success", `Đã xóa người dùng ${user.full_name}`);
       setDeleteTarget(null);
       fetchUsers();
