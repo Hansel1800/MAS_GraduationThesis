@@ -29,15 +29,28 @@ const AGENT_MAP: Record<string, { label: string; icon: string }> = {
 };
 
 const App: React.FC = () => {
-  // Initialize with a default session immediately (avoids blank screen)
-  const defaultId = generateUUID();
+  const userId = localStorage.getItem("auth_user_id") || "anonymous";
+  const sessionStorageKey = `bav_chat_sessions_${userId}`;
+
+  const initialState = React.useMemo(() => {
+    const saved = localStorage.getItem(sessionStorageKey);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return { sessions: parsed as ChatSession[], agent: parsed[0].agent || "chatbot", sessionId: parsed[0].id };
+        }
+      } catch (e) {}
+    }
+    const id = generateUUID();
+    return { sessions: [{ id, agent: "chatbot", title: "Đoạn chat mới" }] as ChatSession[], agent: "chatbot", sessionId: id };
+  }, []);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [selectedAgent, setSelectedAgent] = useState("chatbot");
-  const [sessions, setSessions] = useState<ChatSession[]>([
-    { id: defaultId, agent: "chatbot", title: "Đoạn chat mới" }
-  ]);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(defaultId);
+  const [selectedAgent, setSelectedAgent] = useState(initialState.agent);
+  const [sessions, setSessions] = useState<ChatSession[]>(initialState.sessions);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(initialState.sessionId);
+
 
   // Chat History Modal state
   const [historyModalAgent, setHistoryModalAgent] = useState<string | null>(null);
@@ -86,7 +99,8 @@ const App: React.FC = () => {
       // 1. Try Loading from DB
       try {
         const { getConversationList } = await import("../apis/chatApi");
-        const dbSessions = await getConversationList();
+        const dbSessions = await getConversationList(undefined, userId);
+
         if (dbSessions && dbSessions.length > 0) {
           allSessions = dbSessions.map((s: any) => ({
             id: s.id,
@@ -100,7 +114,7 @@ const App: React.FC = () => {
 
       // 2. Load from localStorage as fallback
       if (allSessions.length === 0) {
-        const saved = localStorage.getItem("bav_chat_sessions");
+        const saved = localStorage.getItem(sessionStorageKey);
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
@@ -128,7 +142,7 @@ const App: React.FC = () => {
   // Save to localStorage when sessions change
   React.useEffect(() => {
     if (sessions.length > 0) {
-      localStorage.setItem("bav_chat_sessions", JSON.stringify(sessions));
+      localStorage.setItem(sessionStorageKey, JSON.stringify(sessions));
     }
   }, [sessions]);
 

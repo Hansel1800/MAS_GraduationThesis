@@ -160,9 +160,27 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
             }));
           }
         }
-      } catch (e) {
+            } catch (e) {
         console.error("Failed to load from DB", e);
+        // FIX: Fallback to localStorage when DB fails
+        const saved = localStorage.getItem("bav_chat_messages");
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed[sessionId]) {
+              setAllMessages(parsed);
+              return;
+            }
+          } catch (parseErr) {
+            console.error("Failed to parse local messages", parseErr);
+          }
+        }
+        setAllMessages((prev) => ({
+          ...prev,
+          [sessionId]: [{ id: 1, sender: "bot", text: getBotGreeting(agent) }],
+        }));
       }
+
     };
 
     loadMessages();
@@ -186,11 +204,19 @@ const MainChat: React.FC<MainChatProps> = ({ agent, sessionId, onUpdateTitle, on
   }, [workspaceData]);
 
   // Save to localStorage when allMessages changes
+    // Save to localStorage when allMessages changes — MERGE instead of overwrite
   useEffect(() => {
     if (Object.keys(allMessages).length > 0) {
-      localStorage.setItem("bav_chat_messages", JSON.stringify(allMessages));
+      try {
+        const existing = localStorage.getItem("bav_chat_messages");
+        const merged = existing ? { ...JSON.parse(existing), ...allMessages } : allMessages;
+        localStorage.setItem("bav_chat_messages", JSON.stringify(merged));
+      } catch (e) {
+        localStorage.setItem("bav_chat_messages", JSON.stringify(allMessages));
+      }
     }
   }, [allMessages]);
+
 
   // Auto-scroll
   useEffect(() => {

@@ -3,7 +3,7 @@ services:
     image: postgres:15-alpine
     container_name: hvnh_postgres
     ports:
-      - "5436:5432"
+      - "127.0.0.1:5436:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -13,17 +13,11 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   chromadb:
     image: chromadb/chroma:latest
     container_name: hvnh_chroma
     ports:
-      - "8005:8000"
+      - "127.0.0.1:8005:8000"
     volumes:
       - ./docker_data/chroma:/chroma/chroma
     environment:
@@ -32,18 +26,12 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   minio:
     image: minio/minio:latest
     container_name: hvnh_minio
     ports:
-      - "9005:9000"
-      - "9006:9001"
+      - "127.0.0.1:9005:9000"
+      - "127.0.0.1:9006:9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -53,31 +41,24 @@ services:
     networks:
       - agent_network
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   backend_1:
     build:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_1
+    env_file: .env
     environment:
       - CHROMA_DB_HOST=hvnh_chroma
       - CHROMA_DB_PORT=8000
       - MINIO_HOST=hvnh_minio
       - MINIO_PORT=9000
+      - ENVIRONMENT=production
     expose:
       - "8000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      chromadb:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
+      - postgres
+      - chromadb
+      - minio
     networks:
       - agent_network
     restart: unless-stopped
@@ -86,20 +67,19 @@ services:
       context: .
       dockerfile: server/Dockerfile
     container_name: hvnh_backend_2
+    env_file: .env
     environment:
       - CHROMA_DB_HOST=hvnh_chroma
       - CHROMA_DB_PORT=8000
       - MINIO_HOST=hvnh_minio
       - MINIO_PORT=9000
+      - ENVIRONMENT=production
     expose:
       - "8000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      chromadb:
-        condition: service_healthy
-      minio:
-        condition: service_healthy
+      - postgres
+      - chromadb
+      - minio
     networks:
       - agent_network
     restart: unless-stopped
@@ -116,12 +96,27 @@ services:
       KONG_ADMIN_LISTEN: 0.0.0.0:8001
     ports:
       - "8000:8000"
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     volumes:
       - ./kong/kong.yml:/kong/declarative/kong.yml
     depends_on:
       - backend_1
       - backend_2
+    networks:
+      - agent_network
+    restart: unless-stopped
+  # Kong Dashboard (Konga) — Giao dien web quan ly Kong API Gateway
+  konga:
+    image: pantsel/konga:latest
+    container_name: hvnh_konga
+    environment:
+      NODE_ENV: production
+    ports:
+      - "1337:1337"
+    volumes:
+      - ./docker_data/konga:/app/kongadata
+    depends_on:
+      - kong
     networks:
       - agent_network
     restart: unless-stopped
