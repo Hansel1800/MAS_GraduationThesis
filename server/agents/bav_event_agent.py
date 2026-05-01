@@ -305,17 +305,17 @@ async def stream_event_agent(query: str, chat_history: list = None):
     total_tokens = 0
     async for event in graph.astream_events(initial_state, version="v2"):
         kind = event["event"]
-        if kind == "on_chat_model_stream":
+        node_name = event.get("metadata", {}).get("langgraph_node", "")
+        if kind == "on_chat_model_stream" and node_name == "agent":
             chunk = event["data"]["chunk"]
-            # Bắt metadata về tokens (thường ở chunk cuối)
             if hasattr(chunk, "usage_metadata") and chunk.usage_metadata:
                 total_tokens += chunk.usage_metadata.get("total_tokens", 0)
             
             if hasattr(chunk, "content") and chunk.content:
                 yield {"type": "token", "content": chunk.content}
-        elif kind == "on_tool_start":
+        elif kind == "on_tool_start" and node_name == "tools":
             yield {"type": "tool_start", "tool": event["name"], "args": event["data"].get("input", {})}
-        elif kind == "on_tool_end":
+        elif kind == "on_tool_end" and node_name == "tools":
             yield {"type": "tool_end", "tool": event["name"], "output": str(event["data"].get("output", ""))[:200]}
 
     if total_tokens > 0:

@@ -62,11 +62,16 @@ HƯỚNG DẪN:
 GUIDE_PROMPT = """Bạn là Academic Reviewer. 
 Nhiệm vụ của bạn là kiểm tra xem câu trả lời của IT Study Mentor đã:
 1. Trả lời đúng trọng tâm câu hỏi chưa?
-2. Có đủ ví dụ minh họa và giải thích sư phạm không?
-3. Code (nếu có) có đúng chuẩn không?
+2. Có giải thích đủ để sinh viên hiểu không?
+3. Code (nếu có) có chạy được không?
 
-Nếu đạt yêu cầu, trả về: "APPROVED".
-Nếu chưa đạt, trả về: "REJECT: [Lý do cụ thể]".
+QUY TẮC QUAN TRỌNG:
+- Nếu câu trả lời có nội dung liên quan và giải thích được vấn đề → trả về "APPROVED".
+- Chỉ REJECT khi câu trả lời HOÀN TOÀN sai, lạc đề, hoặc rỗng.
+- KHÔNG REJECT vì thiếu ví dụ phụ, thiếu câu hỏi gợi mở, hay phong cách trình bày.
+- Mặc định hãy APPROVED nếu có nghi ngờ.
+
+Chỉ trả về: "APPROVED" hoặc "REJECT: [Lý do cụ thể]".
 """
 
 # =====================================================
@@ -149,13 +154,15 @@ async def stream_it_study_agent(query: str, chat_history: list = None):
     
     async for event in graph.astream_events(initial_state, version="v2"):
         kind = event["event"]
-        if kind == "on_chat_model_stream":
+        # Chỉ stream tokens từ node 'agent' (teacher_node), KHÔNG stream guide_node
+        node_name = event.get("metadata", {}).get("langgraph_node", "")
+        if kind == "on_chat_model_stream" and node_name == "agent":
             chunk = event["data"]["chunk"]
             if hasattr(chunk, "content") and chunk.content:
                 yield {"type": "token", "content": chunk.content}
-        elif kind == "on_tool_start":
+        elif kind == "on_tool_start" and node_name == "tools":
             yield {"type": "tool_start", "tool": event["name"], "args": event["data"].get("input", {})}
-        elif kind == "on_tool_end":
+        elif kind == "on_tool_end" and node_name == "tools":
             yield {"type": "tool_end", "tool": event["name"], "output": str(event["data"].get("output", ""))[:200]}
     
     yield {"type": "done"}

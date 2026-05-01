@@ -244,18 +244,19 @@ async def stream_evaluate_cv_vs_jd(query: str, cv_text: str, chat_history: list 
 
     async for event in graph.astream_events(initial_state, version="v2"):
         kind = event["event"]
+        # Chỉ stream tokens từ node 'agent', KHÔNG stream critic_node
+        node_name = event.get("metadata", {}).get("langgraph_node", "")
 
-        if kind == "on_chat_model_stream":
+        if kind == "on_chat_model_stream" and node_name == "agent":
             chunk = event["data"]["chunk"]
             if hasattr(chunk, "content") and chunk.content:
                 yield {"type": "token", "content": chunk.content}
 
-        elif kind == "on_tool_start":
+        elif kind == "on_tool_start" and node_name == "tools":
             tool_name = event.get("name", "unknown")
             tool_input = event["data"].get("input", {})
             logger.info(f"[Stream] Tool call: {tool_name}")
 
-            # Ánh xạ tool name → message thân thiện cho user
             friendly = {
                 "search_jobs_tool":        "🔍 Đang tìm kiếm việc làm phù hợp...",
                 "scrape_and_index_jd_tool": "📄 Đang đọc chi tiết Job Description...",
@@ -272,7 +273,7 @@ async def stream_evaluate_cv_vs_jd(query: str, cv_text: str, chat_history: list 
             yield td
             tool_calls_log.append({"tool": tool_name, "args": td["args"]})
 
-        elif kind == "on_tool_end":
+        elif kind == "on_tool_end" and node_name == "tools":
             tool_name = event.get("name", "unknown")
             output = event["data"].get("output", "")
             yield {"type": "tool_end", "tool": tool_name, "output_preview": str(output)[:200]}

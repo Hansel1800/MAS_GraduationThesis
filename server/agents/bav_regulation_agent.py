@@ -338,13 +338,15 @@ async def stream_regulation_agent(query: str, chat_history: list[dict] = None):
     
     async for event in graph.astream_events(initial_state, version="v2"):
         kind = event["event"]
+        # Chỉ stream tokens từ node 'agent', KHÔNG stream critic_node
+        node_name = event.get("metadata", {}).get("langgraph_node", "")
         
-        if kind == "on_chat_model_stream":
+        if kind == "on_chat_model_stream" and node_name == "agent":
             chunk = event["data"]["chunk"]
             if hasattr(chunk, "content") and chunk.content:
                 yield {"type": "token", "content": chunk.content}
                 
-        elif kind == "on_tool_start":
+        elif kind == "on_tool_start" and node_name == "tools":
             tool_name = event.get("name", "unknown")
             tool_input = event["data"].get("input", {})
             yield {
@@ -357,7 +359,7 @@ async def stream_regulation_agent(query: str, chat_history: list[dict] = None):
                 "args": {k: str(v)[:100] for k, v in tool_input.items()} if isinstance(tool_input, dict) else {}
             })
             
-        elif kind == "on_tool_end":
+        elif kind == "on_tool_end" and node_name == "tools":
             tool_name = event.get("name", "unknown")
             output = event["data"].get("output", "")
             output_str = str(output)[:500] if output else ""
@@ -366,12 +368,12 @@ async def stream_regulation_agent(query: str, chat_history: list[dict] = None):
                 "tool": tool_name,
                 "output_preview": output_str[:200]
             }
-
-    try:
-        result = await graph.ainvoke(initial_state)
-        sources = result.get("sources", [])
-    except Exception:
-        pass
+        
+        elif kind == "on_chain_end" and node_name == "extract_sources":
+            # Lấy sources từ node extract_sources khi graph kết thúc
+            output = event.get("data", {}).get("output", {})
+            if isinstance(output, dict):
+                sources = output.get("sources", [])
 
     if sources:
         yield {"type": "sources", "sources": sources}
